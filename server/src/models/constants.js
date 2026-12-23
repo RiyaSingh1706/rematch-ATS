@@ -1,0 +1,22 @@
+export const STAGES = ["applied", "screen", "interview", "final", "offer"];
+
+export const OUTCOMES = ["rejected", "withdrawn", "stalled", "offer_declined", "hired", "active"];
+
+export const BLOCKER_TYPES = [
+  "runner_up",
+  "role_closed",
+  "no_response",
+  "skill_gap",
+  "experience_gap",
+  "compensation",
+  "location",
+  "notice_period",
+  "candidate_withdrew",
+  "performance",
+  "conduct",
+  "unknown",
+];
+
+export const PROFILE_STATUSES = ["pending", "extracted", "reviewed", "failed"];
+
+export const CONSENT_STATUSES = ["granted", "unknown", "withdrawn"];
