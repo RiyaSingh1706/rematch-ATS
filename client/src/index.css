@@ -1,0 +1,70 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Colours are named by their job. Components use bg-surface or text-muted,
+   and the values below switch between light and dark. */
+:root {
+  color-scheme: light;
+  --page: #f5f7f7;
+  --surface: #ffffff;
+  --hover: #f0f4f4;
+  --line: #dce3e3;
+  --control: #87979a;
+  --ink: #172426;
+  --muted: #56676a;
+  --accent: #0f6b6b;
+  --accent-soft: #e0efee;
+  --danger: #a8322a;
+  --danger-soft: #fbe9e7;
+  --warn: #855309;
+  --warn-soft: #fbf0d9;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0f1617;
+  --surface: #161f21;
+  --hover: #1d292b;
+  --line: #2a383b;
+  --control: #6b7e82;
+  --ink: #e5eced;
+  --muted: #9caeb1;
+  --accent: #63c3bd;
+  --accent-soft: #17393a;
+  --danger: #f29a90;
+  --danger-soft: #43201d;
+  --warn: #e6b866;
+  --warn-soft: #3b2e13;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+}
+
+@layer base {
+  body {
+    @apply bg-page text-ink text-sm antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+}
