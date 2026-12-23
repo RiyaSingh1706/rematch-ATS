@@ -1,0 +1,22 @@
+import dotenv from "dotenv";
+import { z } from "zod";
+
+dotenv.config({ quiet: true });
+
+const schema = z.object({
+  PORT: z.coerce.number().int().positive().default(5000),
+  MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//, "must start with mongodb:// or mongodb+srv://"),
+  CLIENT_URL: z.url().default("http://localhost:5173"),
+});
+
+const result = schema.safeParse(process.env);
+
+if (!result.success) {
+  console.error("Check your server/.env file:");
+  for (const issue of result.error.issues) {
+    console.error(`  ${issue.path.join(".")}: ${issue.message}`);
+  }
+  process.exit(1);
+}
+
+export const env = result.data;
