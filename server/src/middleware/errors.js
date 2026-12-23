@@ -26,6 +26,14 @@ export function errorHandler(err, req, res, next) {
     status = 400;
     code = "VALIDATION_ERROR";
     message = err.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ");
+  } else if (err.name === "ValidationError") {
+    status = 400;
+    code = "VALIDATION_ERROR";
+    message = Object.values(err.errors).map((e) => e.message).join("; ");
+  } else if (err.code === 11000) {
+    status = 409;
+    code = "ALREADY_EXISTS";
+    message = `Another record already uses this ${Object.keys(err.keyPattern ?? {}).join(", ") || "value"}.`;
   } else if (err.type === "entity.parse.failed") {
     status = 400;
     code = "INVALID_JSON";
