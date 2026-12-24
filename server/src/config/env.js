@@ -11,6 +11,10 @@ const schema = z.object({
   JWT_SECRET: z
     .string({ error: "is missing. It should be a long random text" })
     .min(32, "must be at least 32 characters long"),
+  AI_SERVICE_URL: z.url().default("http://127.0.0.1:8000"),
+  INTERNAL_API_KEY: z
+    .string({ error: "is missing. It should be the same long text as in ai/.env" })
+    .min(32, "must be at least 32 characters long"),
 });
 
 const result = schema.safeParse(process.env);

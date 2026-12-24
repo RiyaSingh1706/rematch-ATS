@@ -1,0 +1,60 @@
+import asyncio
+import logging
+
+from agno.agent import Agent
+from agno.exceptions import AgnoError
+from agno.models.google import Gemini
+from agno.run import RunStatus
+from pydantic import BaseModel
+
+from app.core.config import settings
+from app.core.errors import AIServiceError
+
+logger = logging.getLogger("uvicorn.error")
+
+
+def build_agent(
+    *, name: str, instructions: list[str], output_schema: type[BaseModel], model: str | None = None
+) -> Agent:
+    return Agent(
+        name=name,
+        model=Gemini(id=model or settings.llm_model, api_key=settings.gemini_api_key.get_secret_value()),
+        instructions=instructions,
+        output_schema=output_schema,
+        telemetry=False,
+    )
+
+
+async def run_agent[T: BaseModel](agent: Agent, prompt: str, output_schema: type[T]) -> T:
+    """Run an agent and return its answer, or raise AIServiceError.
+
+    Agno does not raise when a model call fails. It returns a run marked as failed, with the
+    error text where the answer should be. Every agent goes through here so that text can
+    never be mistaken for an answer.
+    """
+    if not settings.gemini_api_key.get_secret_value():
+        raise AIServiceError("AI_NOT_SET_UP", "Add GEMINI_API_KEY to ai/.env.", 503)
+
+    try:
+        result = await asyncio.wait_for(agent.arun(prompt), settings.llm_timeout_seconds)
+    except TimeoutError:
+        logger.warning("%s: no answer after %s seconds", agent.name, settings.llm_timeout_seconds)
+        raise AIServiceError("AI_TIMEOUT", "The AI took too long to answer. Try again.", 504) from None
+    except AgnoError as err:
+        raise _failed(agent, str(err)) from err
+
+    if result.status == RunStatus.error:
+        raise _failed(agent, str(result.content))
+
+    if not isinstance(result.content, output_schema):
+        logger.warning("%s: the answer did not match %s", agent.name, output_schema.__name__)
+        raise AIServiceError("AI_BAD_ANSWER", "The AI answer was not in the expected form. Try again.")
+
+    return result.content
+
+
+def _failed(agent: Agent, detail: str) -> AIServiceError:
+    logger.warning("%s: %s", agent.name, detail[:500])
+    if "RESOURCE_EXHAUSTED" in detail or "429" in detail:
+        return AIServiceError("AI_BUSY", "The AI limit is reached for now. Try again in a minute.", 429)
+    return AIServiceError("AI_FAILED", "The AI could not answer. Try again.")

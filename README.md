@@ -1,0 +1,82 @@
+# Rematch
+
+Companies turn down many good people for reasons that later stop being true. Rematch finds the past candidates who fit a new role, and shows why.
+
+All candidate data in this project is made up.
+
+## How it fits together
+
+| Folder | What it does | Built with |
+|---|---|---|
+| `client` | The screens | React, Vite, Tailwind CSS |
+| `server` | Login, rules and the database | Node, Express, MongoDB |
+| `ai` | Talks to Gemini | Python, FastAPI, Agno |
+
+The client talks only to the server. The server talks to the database and to the AI service. The AI service never touches the database.
+
+## What you need
+
+- Node 22.22 or newer
+- Python 3.12 or 3.13
+- A MongoDB Atlas database (the free one is enough)
+- A Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)
+
+## First setup
+
+The commands are for the Windows Command Prompt. Start each block from the main project folder.
+
+**Server**
+
+```
+cd server
+npm install
+copy .env.example .env
+```
+
+Fill in `server/.env`, then create the candidates and your account:
+
+```
+npm run seed
+npm run create-user
+```
+
+**AI service**
+
+```
+cd ai
+py -3.13 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+```
+
+Fill in `ai/.env`. `INTERNAL_API_KEY` must be the same in both `.env` files.
+
+**Client**
+
+```
+cd client
+npm install
+```
+
+## Run it
+
+Use three terminals.
+
+| Terminal | Commands |
+|---|---|
+| Server | `cd server`, then `npm run dev` |
+| AI service | `cd ai`, then `.venv\Scripts\activate`, then `uvicorn app.main:app --reload --port 8000` |
+| Client | `cd client`, then `npm run dev` |
+
+Open http://localhost:5173 and sign in. http://localhost:5000/api/health shows whether the server, the database and the AI service are up.
+
+## Test the AI service
+
+```
+cd ai
+.venv\Scripts\activate
+python -m pytest
+```
+
+The tests never call Gemini. To check your real key, run `python -m app.try_gemini`.

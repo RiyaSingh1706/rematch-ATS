@@ -9,30 +9,32 @@ import { requireAuth } from "./middleware/requireAuth.js";
 import { applicationsRouter } from "./routes/applications.js";
 import { authRouter } from "./routes/auth.js";
 import { candidatesRouter } from "./routes/candidates.js";
- 
+import { checkAi } from "./services/aiClient.js";
+
 export const app = express();
- 
+
 app.use(helmet());
 app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
- 
+
 app.get("/", (req, res) => {
   res.json({ name: "Rematch API", health: "/api/health" });
 });
- 
-app.get("/api/health", (req, res) => {
+
+app.get("/api/health", async (req, res) => {
   const database = isDatabaseUp() ? "up" : "down";
-  res.status(database === "up" ? 200 : 503).json({ server: "up", database });
+  const ai = await checkAi();
+  // Most of the app works without the AI service, so only a missing database is a failure.
+  res.status(database === "up" ? 200 : 503).json({ server: "up", database, ai });
 });
- 
+
 app.use("/api/auth", authRouter);
- 
+
 // Everything below this line needs a signed-in person.
 app.use("/api", requireAuth);
 app.use("/api/candidates", candidatesRouter);
 app.use("/api/applications", applicationsRouter);
- 
+
 app.use(notFound);
 app.use(errorHandler);
- 
