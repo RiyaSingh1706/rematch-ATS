@@ -6,9 +6,22 @@ import { CandidatesTable } from "../features/candidates/CandidatesTable.jsx";
 import { useCandidates } from "../features/candidates/queries.js";
 import { useCandidateFilters } from "../features/candidates/useCandidateFilters.js";
 
+// The words to mark in the table, so people can see why each row matched.
+function highlightWords(q, filters) {
+  const typed = (field) =>
+    filters.filter((f) => f.field === field && f.operator === "contains").map((f) => f.value);
+  const searched = q.split(/\s+/).filter(Boolean);
+  return {
+    name: searched,
+    title: [...searched, ...typed("title")],
+    city: [...searched, ...typed("city")],
+    skill: [...searched, ...typed("skill")],
+  };
+}
+
 export function CandidatesPage() {
-  const { filters, page, setFilter, setPage, clearFilters, hasFilters } = useCandidateFilters();
-  const { data, error, isPending, isError, isPlaceholderData, refetch } = useCandidates(filters, page);
+  const { q, filters, query, hasFilters, setSearch, setFilters, setPage, clearAll } = useCandidateFilters();
+  const { data, error, isPending, isError, isPlaceholderData, refetch } = useCandidates(query);
 
   function changePage(next) {
     setPage(next);
@@ -17,7 +30,7 @@ export function CandidatesPage() {
 
   function renderResults() {
     if (isError) {
-      return <ErrorState title="Candidates could not be loaded" error={error} onRetry={refetch} />;
+      return <ErrorState title="Candidates could not be loaded" error={error} onRetry={() => refetch()} />;
     }
     if (data?.items.length === 0) {
       if (data.total > 0) {
@@ -33,7 +46,7 @@ export function CandidatesPage() {
         <EmptyState
           title="No candidates match these filters"
           message="Try removing a filter or using fewer words in the search."
-          action={<Button onClick={clearFilters}>Clear filters</Button>}
+          action={<Button onClick={clearAll}>Clear all</Button>}
         />
       ) : (
         <EmptyState
@@ -44,7 +57,12 @@ export function CandidatesPage() {
     }
     return (
       <>
-        <CandidatesTable candidates={data?.items} isLoading={isPending} isUpdating={isPlaceholderData} />
+        <CandidatesTable
+          candidates={data?.items}
+          highlight={highlightWords(q, filters)}
+          isLoading={isPending}
+          isUpdating={isPlaceholderData}
+        />
         {data && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onChange={changePage} />}
       </>
     );
@@ -60,12 +78,14 @@ export function CandidatesPage() {
         </p>
       </header>
       <CandidateFilters
+        q={q}
         filters={filters}
-        setFilter={setFilter}
-        clearFilters={clearFilters}
+        setSearch={setSearch}
+        setFilters={setFilters}
+        clearAll={clearAll}
         hasFilters={hasFilters}
       />
-      <section aria-label="Results" className="mt-4 overflow-hidden rounded-lg border border-line bg-surface">
+      <section aria-label="Results" className="mt-4 overflow-hidden rounded-xl border border-line bg-surface">
         {renderResults()}
       </section>
     </>

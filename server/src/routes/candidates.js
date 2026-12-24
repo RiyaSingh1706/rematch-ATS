@@ -5,12 +5,36 @@ import { getCandidate, isObjectId, listCandidates, updateCandidate } from "../se
 
 const idSchema = z.object({ id: z.string().refine(isObjectId, "is not a valid id") });
 
+// A filter can be sent more than once, as in ?skill=react&skill=jest, so each one becomes a list.
+const listOf = (schema) =>
+  z.preprocess((value) => (value === undefined ? [] : [value].flat()), z.array(schema).max(10));
+
+const text = z.string().trim().min(1).max(100);
+const tag = z.string().trim().toLowerCase().min(1).max(50);
+const rating = z.coerce.number().min(1).max(5);
+const years = z.coerce.number().min(0).max(60);
+
+// "blocker" means is, "blocker.not" means is not, and "rating.min" means at least.
 const listSchema = z.object({
   q: z.string().trim().max(100).optional(),
-  outcome: z.enum(OUTCOMES).optional(),
-  stage: z.enum(STAGES).optional(),
-  blocker: z.enum(BLOCKER_TYPES).optional(),
-  tag: z.string().trim().toLowerCase().max(50).optional(),
+  tag: listOf(tag),
+  "tag.not": listOf(tag),
+  blocker: listOf(z.enum(BLOCKER_TYPES)),
+  "blocker.not": listOf(z.enum(BLOCKER_TYPES)),
+  outcome: listOf(z.enum(OUTCOMES)),
+  "outcome.not": listOf(z.enum(OUTCOMES)),
+  stage: listOf(z.enum(STAGES)),
+  "stage.min": listOf(z.enum(STAGES)),
+  skill: listOf(text),
+  "skill.not": listOf(text),
+  title: listOf(text),
+  "title.not": listOf(text),
+  city: listOf(text),
+  "city.not": listOf(text),
+  "rating.min": listOf(rating),
+  "rating.max": listOf(rating),
+  "years.min": listOf(years),
+  "years.max": listOf(years),
   page: z.coerce.number().int().min(1).max(10000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });

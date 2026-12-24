@@ -2,38 +2,66 @@ import mongoose from "mongoose";
 import { AppError } from "../middleware/errors.js";
 import { Application } from "../models/Application.js";
 import { Candidate } from "../models/Candidate.js";
+import { STAGES } from "../models/constants.js";
 import { buildSearchText } from "./candidateText.js";
 
+const TEXT_FILTERS = { skill: "profile.skills.name", title: "currentTitle", city: "location" };
 const SEARCH_FIELDS = ["name", "email", "currentTitle", "location", "profile.skills.name"];
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-function buildCandidateMatch({ q, tag }) {
+const contains = (text) => new RegExp(escapeRegex(text), "i");
+
+// Several "is" filters on the same field mean "any of these".
+// Several "contains" filters mean "all of these".
+function buildCandidateMatch(filters) {
   const conditions = [];
-  if (tag) conditions.push({ tags: tag });
+  if (filters.tag.length) conditions.push({ tags: { $in: filters.tag } });
+  if (filters["tag.not"].length) conditions.push({ tags: { $nin: filters["tag.not"] } });
+
+  for (const [filter, path] of Object.entries(TEXT_FILTERS)) {
+    for (const text of filters[filter]) conditions.push({ [path]: contains(text) });
+    for (const text of filters[`${filter}.not`]) conditions.push({ [path]: { $not: contains(text) } });
+  }
+
+  for (const years of filters["years.min"]) conditions.push({ "profile.totalYears": { $gte: years } });
+  for (const years of filters["years.max"]) conditions.push({ "profile.totalYears": { $lte: years } });
 
   // Every word has to appear somewhere, so "react pune" finds React people in Pune.
-  for (const word of q?.split(/\s+/).filter(Boolean) ?? []) {
-    const pattern = new RegExp(escapeRegex(word), "i");
-    conditions.push({ $or: SEARCH_FIELDS.map((field) => ({ [field]: pattern })) });
+  for (const word of filters.q?.split(/\s+/).filter(Boolean) ?? []) {
+    conditions.push({ $or: SEARCH_FIELDS.map((field) => ({ [field]: contains(word) })) });
   }
   return conditions.length ? { $and: conditions } : {};
 }
 
-function buildApplicationMatch({ outcome, stage, blocker }) {
+// These all have to be true for the same application.
+function buildApplicationMatch(filters) {
+  const conditions = [];
+  if (filters.outcome.length) conditions.push({ outcome: { $in: filters.outcome } });
+  if (filters.blocker.length) conditions.push({ "blocker.type": { $in: filters.blocker } });
+  if (filters.stage.length) conditions.push({ stageReached: { $in: filters.stage } });
+  for (const stage of filters["stage.min"]) {
+    conditions.push({ stageReached: { $in: STAGES.slice(STAGES.indexOf(stage)) } });
+  }
+  for (const rating of filters["rating.min"]) conditions.push({ rating: { $gte: rating } });
+  for (const rating of filters["rating.max"]) conditions.push({ rating: { $lte: rating, $ne: null } });
+  return conditions.length ? { $and: conditions } : null;
+}
+
+// "Is not" looks at the whole history: "outcome is not hired" hides anyone we ever hired.
+function buildHistoryExclusion(filters) {
   return {
-    ...(outcome && { outcome }),
-    ...(stage && { stageReached: stage }),
-    ...(blocker && { "blocker.type": blocker }),
+    ...(filters["outcome.not"].length && { "history.outcome": { $nin: filters["outcome.not"] } }),
+    ...(filters["blocker.not"].length && { "history.blocker": { $nin: filters["blocker.not"] } }),
   };
 }
 
 // Each person comes back with one application: their most recent one that fits
 // the filters. A runner-up from two years ago is still found, and the row shows why.
+// People in a current process or already hired come last.
 export async function listCandidates(filters) {
   const { page, pageSize } = filters;
   const applicationMatch = buildApplicationMatch(filters);
-  const hasApplicationFilter = Object.keys(applicationMatch).length > 0;
 
   const [result] = await Candidate.aggregate([
     { $match: buildCandidateMatch(filters) },
@@ -43,7 +71,7 @@ export async function listCandidates(filters) {
         localField: "_id",
         foreignField: "candidateId",
         pipeline: [
-          { $match: applicationMatch },
+          { $match: applicationMatch ?? {} },
           { $sort: { appliedAt: -1 } },
           { $limit: 1 },
           { $project: { jobTitle: 1, appliedAt: 1, stageReached: 1, outcome: 1, rating: 1, blocker: 1 } },
@@ -51,9 +79,35 @@ export async function listCandidates(filters) {
         as: "application",
       },
     },
-    { $set: { application: { $ifNull: [{ $first: "$application" }, null] } } },
-    ...(hasApplicationFilter ? [{ $match: { application: { $ne: null } } }] : []),
-    { $sort: { "application.appliedAt": -1, _id: 1 } },
+    {
+      $lookup: {
+        from: Application.collection.name,
+        localField: "_id",
+        foreignField: "candidateId",
+        pipeline: [{ $project: { outcome: 1, blocker: "$blocker.type" } }],
+        as: "history",
+      },
+    },
+    {
+      $set: {
+        application: { $ifNull: [{ $first: "$application" }, null] },
+        // Someone already hired, or in a process now, is not a past candidate.
+        engagement: {
+          $switch: {
+            branches: [
+              { case: { $in: ["hired", "$history.outcome"] }, then: "hired" },
+              { case: { $in: ["active", "$history.outcome"] }, then: "active" },
+            ],
+            default: null,
+          },
+        },
+        hasConductFlag: { $in: ["conduct", "$history.blocker"] },
+      },
+    },
+    { $set: { isEngaged: { $ne: ["$engagement", null] } } },
+    ...(applicationMatch ? [{ $match: { application: { $ne: null } } }] : []),
+    { $match: buildHistoryExclusion(filters) },
+    { $sort: { isEngaged: 1, "application.appliedAt": -1, _id: 1 } },
     {
       $facet: {
         items: [
@@ -73,6 +127,8 @@ export async function listCandidates(filters) {
               lastContactedAt: 1,
               tags: 1,
               application: 1,
+              engagement: 1,
+              hasConductFlag: 1,
             },
           },
         ],

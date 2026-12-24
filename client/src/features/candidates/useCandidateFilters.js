@@ -1,40 +1,49 @@
 import { useSearchParams } from "react-router";
+import { fromParam, isComplete, toParam } from "./filterFields.js";
 
-const FILTER_KEYS = ["q", "tag", "blocker", "stage", "outcome"];
+function buildParams({ q, filters, page = 1 }) {
+  return new URLSearchParams([
+    ...(q ? [["q", q]] : []),
+    ...filters.filter(isComplete).map(toParam),
+    ...(page > 1 ? [["page", String(page)]] : []),
+  ]);
+}
 
-// The filters live in the URL, so they survive a refresh and can be shared as a link.
+function readParams(params) {
+  return {
+    q: params.get("q") ?? "",
+    filters: [...params].map(fromParam).filter(Boolean),
+    page: Math.max(1, Number.parseInt(params.get("page"), 10) || 1),
+  };
+}
+
+// The search and filters live in the URL, so they survive a refresh and can be shared as a link.
 export function useCandidateFilters() {
   const [params, setParams] = useSearchParams();
+  const current = readParams(params);
 
-  const filters = Object.fromEntries(FILTER_KEYS.map((key) => [key, params.get(key) ?? ""]));
-  const page = Math.max(1, Number.parseInt(params.get("page"), 10) || 1);
-
-  function setFilter(key, value) {
+  // Changing the search or a filter goes back to the first page, unless nothing really changed.
+  // "replace" stops every pause in typing from filling up the Back button.
+  function change(changes) {
     setParams(
-      (current) => {
-        if (value) current.set(key, value);
-        else current.delete(key);
-        current.delete("page"); // a new filter always starts at the first page
-        return current;
+      (now) => {
+        const before = readParams(now);
+        const after = { ...before, ...changes };
+        const isSame =
+          buildParams({ ...before, page: 1 }).toString() === buildParams({ ...after, page: 1 }).toString();
+        return isSame ? now : buildParams({ ...after, page: 1 });
       },
-      { replace: key === "q" }, // typing should not fill up the Back button
+      { replace: true },
     );
   }
 
-  function setPage(next) {
-    setParams((current) => {
-      if (next > 1) current.set("page", next);
-      else current.delete("page");
-      return current;
-    });
-  }
-
   return {
-    filters,
-    page,
-    setFilter,
-    setPage,
-    clearFilters: () => setParams({}),
-    hasFilters: FILTER_KEYS.some((key) => filters[key]),
+    ...current,
+    query: buildParams(current).toString(),
+    hasFilters: current.q !== "" || current.filters.length > 0,
+    setSearch: (q) => change({ q }),
+    setFilters: (filters) => change({ filters }),
+    setPage: (page) => setParams((now) => buildParams({ ...readParams(now), page })),
+    clearAll: () => setParams({}),
   };
 }

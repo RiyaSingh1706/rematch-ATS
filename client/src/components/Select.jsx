@@ -1,18 +1,20 @@
 import { ChevronDown } from "lucide-react";
 
 // options is an object such as { runner_up: "Runner-up" }.
-export function Select({ label, allLabel, options, value, onChange }) {
+export function Select({ label, placeholder, options, value, onChange, className = "" }) {
   return (
-    <span className="relative inline-flex">
+    <span className={`relative inline-flex min-w-0 ${className}`}>
       <select
         aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`h-9 w-full appearance-none rounded-md border bg-surface pr-8 pl-3 ${
-          value ? "border-accent font-medium text-accent" : "border-control"
-        }`}
+        className="h-9 w-full appearance-none truncate rounded-lg border border-control bg-surface pr-8 pl-3"
       >
-        <option value="">{allLabel}</option>
+        {placeholder && (
+          <option value="" disabled>
+            {placeholder}
+          </option>
+        )}
         {Object.entries(options).map(([key, text]) => (
           <option key={key} value={key}>
             {text}

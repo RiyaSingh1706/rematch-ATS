@@ -1,44 +1,73 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 
-/* Colours are named by their job. Components use bg-surface or text-muted,
-   and the values below switch between light and dark. */
+/* THE REMATCH PALETTE. These four colours are locked: every other colour below is
+   mixed from them. Do not add new colours in components. */
 :root {
-  color-scheme: light;
-  --page: #f5f7f7;
-  --surface: #ffffff;
-  --hover: #f0f4f4;
-  --line: #dce3e3;
-  --control: #87979a;
-  --ink: #172426;
-  --muted: #56676a;
-  --accent: #0f6b6b;
-  --accent-soft: #e0efee;
-  --danger: #a8322a;
-  --danger-soft: #fbe9e7;
-  --warn: #855309;
-  --warn-soft: #fbf0d9;
+  --brown: #432b1d;
+  --forest: #354024;
+  --sage: #889063;
+  --cream: #ffe7bd;
+
+  --sidebar: var(--forest);
+  --sidebar-line: var(--forest);
+  --sidebar-ink: var(--cream);
+  --sidebar-active: color-mix(in srgb, var(--sage) 45%, var(--forest));
 }
 
+/* Colours are named by their job. Components use bg-surface or text-muted,
+   and the values switch between light and dark. Red and amber are the only
+   exceptions to the palette, because warnings have to stand out. */
+:root {
+  color-scheme: light;
+  --page: color-mix(in srgb, var(--cream) 38%, white);
+  --surface: color-mix(in srgb, var(--cream) 10%, white);
+  --hover: color-mix(in srgb, var(--cream) 45%, white);
+  --line: color-mix(in srgb, var(--sage) 32%, white);
+  --control: var(--sage);
+  --ink: var(--brown);
+  --muted: color-mix(in srgb, var(--brown) 78%, white);
+  --accent: var(--forest);
+  --accent-soft: color-mix(in srgb, var(--sage) 28%, white);
+  --match: color-mix(in srgb, var(--cream) 85%, var(--sage));
+  --danger: #98291c;
+  --danger-soft: #f9e0d9;
+  --warn: #7b4a06;
+  --warn-soft: var(--cream);
+}
+
+/* Dark mode is a warm charcoal. It keeps the hue of each palette colour but turns the
+   strength down, so the page stays quiet and only the content stands out.
+   oklch(from X lightness strength hue): change the first number to go lighter or darker. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0f1617;
-  --surface: #161f21;
-  --hover: #1d292b;
-  --line: #2a383b;
-  --control: #6b7e82;
-  --ink: #e5eced;
-  --muted: #9caeb1;
-  --accent: #63c3bd;
-  --accent-soft: #17393a;
-  --danger: #f29a90;
-  --danger-soft: #43201d;
-  --warn: #e6b866;
-  --warn-soft: #3b2e13;
+  --sidebar: oklch(from var(--cream) 0.19 0.004 h);
+  --sidebar-ink: oklch(from var(--cream) 0.9 0.014 h);
+  --sidebar-active: oklch(from var(--cream) 0.275 0.006 h);
+  --sidebar-line: oklch(from var(--cream) 0.285 0.006 h);
+  --page: oklch(from var(--cream) 0.21 0.004 h);
+  --surface: oklch(from var(--cream) 0.24 0.005 h);
+  --hover: oklch(from var(--cream) 0.27 0.006 h);
+  --line: oklch(from var(--cream) 0.315 0.007 h);
+  --control: oklch(from var(--cream) 0.53 0.012 h);
+  --ink: oklch(from var(--cream) 0.93 0.014 h);
+  --muted: oklch(from var(--cream) 0.73 0.016 h);
+  --accent: oklch(from var(--sage) 0.82 0.06 h);
+  --accent-soft: oklch(from var(--sage) 0.31 0.025 h);
+  --match: oklch(from var(--sage) 0.42 0.055 h);
+  --danger: oklch(0.78 0.09 28);
+  --danger-soft: oklch(0.3 0.035 28);
+  --warn: oklch(0.83 0.075 80);
+  --warn-soft: oklch(0.31 0.03 80);
 }
 
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-ink: var(--sidebar-ink);
+  --color-sidebar-line: var(--sidebar-line);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-match: var(--match);
   --color-page: var(--page);
   --color-surface: var(--surface);
   --color-hover: var(--hover);

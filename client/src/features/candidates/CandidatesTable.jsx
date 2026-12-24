@@ -1,4 +1,5 @@
 import { Badge } from "../../components/Badge.jsx";
+import { Highlight } from "../../components/Highlight.jsx";
 import { Skeleton } from "../../components/States.jsx";
 import { formatMonth } from "../../lib/format.js";
 import { BLOCKERS, OUTCOMES, STAGES } from "../../lib/labels.js";
@@ -19,28 +20,42 @@ function Cell({ column, children }) {
   return <td className={`px-4 py-3 align-top ${COLUMNS[column].className ?? ""}`}>{children}</td>;
 }
 
-function Row({ candidate }) {
+function Row({ candidate, highlight }) {
   const { application } = candidate;
   const blocker = application?.blocker;
   const contact = contactStatus(candidate);
-  const hiddenSkills = candidate.skills.length - 3;
+
+  // Skills that match the search go first, so they are always visible.
+  const isMatch = (skill) => highlight.skill.some((word) => skill.toLowerCase().includes(word.toLowerCase()));
+  const matchingSkills = candidate.skills.filter(isMatch);
+  const skills = [...matchingSkills, ...candidate.skills.filter((skill) => !isMatch(skill))];
+  const hiddenSkills = skills.length - 3;
 
   return (
     <tr className="border-t border-line hover:bg-hover">
       <Cell column={0}>
-        <p className="font-medium">{candidate.name}</p>
+        <p className="font-medium">
+          <Highlight text={candidate.name} words={highlight.name} />
+        </p>
         <p className="text-muted">
-          {[candidate.currentTitle, candidate.location].filter(Boolean).join(", ")}
+          <Highlight text={candidate.currentTitle} words={highlight.title} />
+          {candidate.currentTitle && candidate.location && ", "}
+          <Highlight text={candidate.location} words={highlight.city} />
         </p>
         {candidate.totalYears != null && (
           <p className="text-muted tabular-nums">{candidate.totalYears} years</p>
+        )}
+        {matchingSkills.length > 0 && (
+          <p className="text-muted 2xl:hidden">
+            <Highlight text={matchingSkills.slice(0, 3).join(", ")} words={highlight.skill} />
+          </p>
         )}
         <div className="mt-1 md:hidden">
           <Badge tone={contact.tone}>{contact.label}</Badge>
         </div>
       </Cell>
       <Cell column={1}>
-        {candidate.skills.slice(0, 3).join(", ")}
+        <Highlight text={skills.slice(0, 3).join(", ")} words={highlight.skill} />
         {hiddenSkills > 0 && <span className="text-muted"> and {hiddenSkills} more</span>}
       </Cell>
       <Cell column={2}>
@@ -89,7 +104,7 @@ function LoadingRow() {
   );
 }
 
-export function CandidatesTable({ candidates, isLoading, isUpdating }) {
+export function CandidatesTable({ candidates, highlight, isLoading, isUpdating }) {
   return (
     <table aria-busy={isLoading || isUpdating} className="w-full text-left">
       <thead>
@@ -104,7 +119,7 @@ export function CandidatesTable({ candidates, isLoading, isUpdating }) {
       <tbody className={isUpdating ? "opacity-60" : ""}>
         {isLoading
           ? Array.from({ length: 8 }, (_, index) => <LoadingRow key={index} />)
-          : candidates.map((candidate) => <Row key={candidate._id} candidate={candidate} />)}
+          : candidates.map((candidate) => <Row key={candidate._id} candidate={candidate} highlight={highlight} />)}
       </tbody>
     </table>
   );

@@ -1,10 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
 
-export function useCandidates(filters, page) {
-  const active = Object.entries(filters).filter(([, value]) => value);
-  const query = new URLSearchParams([...active, ["page", page]]).toString();
-
+export function useCandidates(query) {
   return useQuery({
     queryKey: ["candidates", "list", query],
     queryFn: ({ signal }) => api(`/candidates?${query}`, { signal }),
