@@ -4,9 +4,13 @@ import { z } from "zod";
 dotenv.config({ quiet: true });
 
 const schema = z.object({
+  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().int().positive().default(5000),
   MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//, "must start with mongodb:// or mongodb+srv://"),
   CLIENT_URL: z.url().default("http://localhost:5173"),
+  JWT_SECRET: z
+    .string({ error: "is missing. It should be a long random text" })
+    .min(32, "must be at least 32 characters long"),
 });
 
 const result = schema.safeParse(process.env);

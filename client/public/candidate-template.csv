@@ -1,0 +1,2 @@
+name,email,phone,location,current_title,total_years,skills,tags,consent,job_title,applied_at,closed_at,stage,outcome,rating,notes,blocker,blocker_detail,blocker_skill
+Example Person,example.person@example.com,+1 415 555 0100,Pune,Backend Developer,4.5,Node.js;MongoDB;Docker,backend,granted,Backend Developer,2025-03-10,2025-04-02,final,rejected,4.4,"Strong on APIs, calm under pressure",runner_up,Close second in the final round,

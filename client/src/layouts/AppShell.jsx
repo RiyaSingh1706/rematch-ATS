@@ -1,13 +1,37 @@
-import { PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { FullscreenButton } from "../components/FullscreenButton.jsx";
 import { IconButton } from "../components/IconButton.jsx";
 import { ThemeSwitch } from "../components/ThemeSwitch.jsx";
+import { useLogout, useMe } from "../features/auth/queries.js";
 import { useSidebar } from "../lib/useSidebar.js";
 import { SidebarHandle } from "./SidebarHandle.jsx";
 
 const NAV_ITEMS = [{ to: "/candidates", label: "Candidates", icon: Users }];
+
+function Account({ isSmall }) {
+  const { data: user } = useMe();
+  const logout = useLogout();
+
+  return (
+    <div
+      className={`flex items-center gap-2 max-md:mr-14 max-md:ml-auto md:border-t md:border-sidebar-ink/20 md:pt-3 ${isSmall ? "md:justify-center" : "md:pl-1.5"}`}
+    >
+      <div className={`min-w-0 flex-1 max-md:hidden ${isSmall ? "md:hidden" : ""}`}>
+        <p className="truncate font-medium">{user?.name}</p>
+        <p className="truncate text-xs opacity-80">{user?.email}</p>
+      </div>
+      <IconButton
+        label="Sign out"
+        icon={LogOut}
+        disabled={logout.isPending}
+        onClick={() => logout.mutate()}
+        className="shrink-0 hover:bg-sidebar-active focus-visible:outline-sidebar-ink"
+      />
+    </div>
+  );
+}
 
 // On phones the sidebar becomes a bar at the top, so it can only be resized from the md size up.
 export function AppShell() {
@@ -56,6 +80,7 @@ export function AppShell() {
             onClick={toggle}
             className="ml-0.5 shrink-0 hover:bg-sidebar-active focus-visible:outline-sidebar-ink max-md:hidden"
           />
+          <Account isSmall={isSmall} />
         </div>
         <SidebarHandle sidebar={sidebar} isDragging={isDragging} setIsDragging={setIsDragging} />
       </aside>

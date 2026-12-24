@@ -30,6 +30,8 @@
   --accent: var(--forest);
   --accent-soft: color-mix(in srgb, var(--sage) 28%, white);
   --match: color-mix(in srgb, var(--cream) 85%, var(--sage));
+  --login-page: var(--accent-soft);
+  --login-panel: color-mix(in srgb, var(--cream) 80%, white);
   --danger: #98291c;
   --danger-soft: #f9e0d9;
   --warn: #7b4a06;
@@ -55,6 +57,8 @@
   --accent: oklch(from var(--sage) 0.82 0.06 h);
   --accent-soft: oklch(from var(--sage) 0.31 0.025 h);
   --match: oklch(from var(--sage) 0.42 0.055 h);
+  --login-page: var(--sidebar);
+  --login-panel: oklch(from var(--cream) 0.31 0.012 h);
   --danger: oklch(0.78 0.09 28);
   --danger-soft: oklch(0.3 0.035 28);
   --warn: oklch(0.83 0.075 80);
@@ -69,6 +73,8 @@
   --color-sidebar-line: var(--sidebar-line);
   --color-sidebar-active: var(--sidebar-active);
   --color-match: var(--match);
+  --color-login-page: var(--login-page);
+  --color-login-panel: var(--login-panel);
   --color-page: var(--page);
   --color-surface: var(--surface);
   --color-hover: var(--hover);
