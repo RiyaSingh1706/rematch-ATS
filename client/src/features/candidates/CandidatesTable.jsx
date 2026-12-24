@@ -1,3 +1,4 @@
+import { Link, useLocation } from "react-router";
 import { Badge } from "../../components/Badge.jsx";
 import { Highlight } from "../../components/Highlight.jsx";
 import { Skeleton } from "../../components/States.jsx";
@@ -21,6 +22,7 @@ function Cell({ column, children }) {
 }
 
 function Row({ candidate, highlight }) {
+  const { search } = useLocation();
   const { application } = candidate;
   const blocker = application?.blocker;
   const contact = contactStatus(candidate);
@@ -32,10 +34,17 @@ function Row({ candidate, highlight }) {
   const hiddenSkills = skills.length - 3;
 
   return (
-    <tr className="border-t border-line hover:bg-hover">
+    <tr className="relative border-t border-line hover:bg-hover">
       <Cell column={0}>
         <p className="font-medium">
-          <Highlight text={candidate.name} words={highlight.name} />
+          {/* The link stretches over the whole row, so you can click anywhere on it. */}
+          <Link
+            to={`/candidates/${candidate._id}`}
+            state={{ listSearch: search }}
+            className="after:absolute after:inset-0 hover:underline"
+          >
+            <Highlight text={candidate.name} words={highlight.name} />
+          </Link>
         </p>
         <p className="text-muted">
           <Highlight text={candidate.currentTitle} words={highlight.title} />

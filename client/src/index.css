@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
-
+ 
 /* THE REMATCH PALETTE. These four colours are locked: every other colour below is
    mixed from them. Do not add new colours in components. */
 :root {
@@ -8,13 +8,13 @@
   --forest: #354024;
   --sage: #889063;
   --cream: #ffe7bd;
-
+ 
   --sidebar: var(--forest);
   --sidebar-line: var(--forest);
   --sidebar-ink: var(--cream);
   --sidebar-active: color-mix(in srgb, var(--sage) 45%, var(--forest));
 }
-
+ 
 /* Colours are named by their job. Components use bg-surface or text-muted,
    and the values switch between light and dark. Red and amber are the only
    exceptions to the palette, because warnings have to stand out. */
@@ -35,7 +35,7 @@
   --warn: #7b4a06;
   --warn-soft: var(--cream);
 }
-
+ 
 /* Dark mode is a warm charcoal. It keeps the hue of each palette colour but turns the
    strength down, so the page stays quiet and only the content stands out.
    oklch(from X lightness strength hue): change the first number to go lighter or darker. */
@@ -60,11 +60,12 @@
   --warn: oklch(0.83 0.075 80);
   --warn-soft: oklch(0.31 0.03 80);
 }
-
+ 
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --color-sidebar: var(--sidebar);
   --color-sidebar-ink: var(--sidebar-ink);
+  --color-sage: var(--sage);
   --color-sidebar-line: var(--sidebar-line);
   --color-sidebar-active: var(--sidebar-active);
   --color-match: var(--match);
@@ -82,18 +83,19 @@
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
 }
-
+ 
 @layer base {
   body {
     @apply bg-page text-ink text-sm antialiased;
   }
-
+ 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
   }
-
+ 
   button:not(:disabled),
   select {
     cursor: pointer;
   }
 }
+ 

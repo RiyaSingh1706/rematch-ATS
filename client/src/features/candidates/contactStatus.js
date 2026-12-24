@@ -19,3 +19,12 @@ export function contactStatus({ doNotContact, hasConductFlag, consent, engagemen
   if (consent?.status !== "granted") return { label: "Consent unknown", tone: "neutral" };
   return { label: "OK to contact", tone: "accent" };
 }
+
+// The list gets these two from the server. The candidate page has the full history, so it works them out.
+export function summariseHistory(applications) {
+  const outcomes = applications.map((application) => application.outcome);
+  return {
+    engagement: outcomes.includes("hired") ? "hired" : outcomes.includes("active") ? "active" : null,
+    hasConductFlag: applications.some((application) => application.blocker?.type === "conduct"),
+  };
+}
