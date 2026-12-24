@@ -1,25 +1,11 @@
-import { ArrowLeft } from "lucide-react";
 import { useEffect } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
+import { BackLink } from "../components/BackLink.jsx";
 import { EmptyState, ErrorState, Skeleton } from "../components/States.jsx";
 import { ApplicationHistory } from "../features/candidates/ApplicationHistory.jsx";
 import { ContactPanel } from "../features/candidates/ContactPanel.jsx";
 import { ExperiencePanel, SkillsPanel } from "../features/candidates/ProfilePanels.jsx";
 import { useCandidate } from "../features/candidates/queries.js";
-
-function BackLink() {
-  // Go back to the list with the same filters and page the person came from.
-  const { state } = useLocation();
-  return (
-    <Link
-      to={`/candidates${state?.listSearch ?? ""}`}
-      className="inline-flex items-center gap-1.5 text-muted hover:text-ink"
-    >
-      <ArrowLeft size={16} aria-hidden="true" />
-      All candidates
-    </Link>
-  );
-}
 
 function LoadingPage() {
   return (
@@ -63,6 +49,7 @@ function CandidateDetails({ candidate }) {
 
 export function CandidatePage() {
   const { id } = useParams();
+  const { state } = useLocation();
   const { data, error, isPending, refetch } = useCandidate(id);
 
   useEffect(() => {
@@ -85,7 +72,8 @@ export function CandidatePage() {
 
   return (
     <>
-      <BackLink />
+      {/* Go back to the list with the same filters and page the person came from. */}
+      <BackLink to={`/candidates${state?.listSearch ?? ""}`}>All candidates</BackLink>
       {renderContent()}
     </>
   );

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { BLOCKER_TYPES, CONSENT_STATUSES, OUTCOMES, STAGES } from "../models/constants.js";
 import { getCandidate, isObjectId, listCandidates, updateCandidate } from "../services/candidateService.js";
+import { importCandidates } from "../services/importService.js";
 
 const idSchema = z.object({ id: z.string().refine(isObjectId, "is not a valid id") });
 
@@ -57,6 +58,11 @@ const updateSchema = z
   .partial()
   .refine((body) => Object.keys(body).length > 0, "send at least one field to change");
 
+const importSchema = z.strictObject({
+  csv: z.string().min(1, "is empty"),
+  commit: z.boolean().default(false), // false only checks the file and saves nothing
+});
+
 export const candidatesRouter = Router();
 
 candidatesRouter.get("/", async (req, res) => {
@@ -71,4 +77,9 @@ candidatesRouter.get("/:id", async (req, res) => {
 candidatesRouter.patch("/:id", async (req, res) => {
   const { id } = idSchema.parse(req.params);
   res.json(await updateCandidate(id, updateSchema.parse(req.body)));
+});
+
+candidatesRouter.post("/import", async (req, res) => {
+  const body = importSchema.parse(req.body);
+  res.status(body.commit ? 201 : 200).json(await importCandidates(body));
 });

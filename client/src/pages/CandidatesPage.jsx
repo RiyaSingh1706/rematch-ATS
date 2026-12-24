@@ -1,4 +1,7 @@
+import { Upload } from "lucide-react";
+import { Link } from "react-router";
 import { Button } from "../components/Button.jsx";
+import { buttonStyles } from "../components/buttonStyles.js";
 import { Pagination } from "../components/Pagination.jsx";
 import { EmptyState, ErrorState } from "../components/States.jsx";
 import { CandidateFilters } from "../features/candidates/CandidateFilters.jsx";
@@ -51,7 +54,12 @@ export function CandidatesPage() {
       ) : (
         <EmptyState
           title="No candidates yet"
-          message="Run npm run seed in the server folder to add the 300 sample candidates."
+          message="Import a CSV file to add your first people."
+          action={
+            <Link to="/candidates/import" className={buttonStyles("primary")}>
+              Import candidates
+            </Link>
+          }
         />
       );
     }
@@ -71,11 +79,17 @@ export function CandidatesPage() {
   return (
     <>
       <title>Candidates · Rematch</title>
-      <header className="mb-4">
-        <h1 className="text-xl font-semibold tracking-tight">Candidates</h1>
-        <p aria-live="polite" className="text-muted tabular-nums">
-          {data ? `${data.total}${hasFilters ? " matching" : ""} ${data.total === 1 ? "candidate" : "candidates"}` : " "}
-        </p>
+      <header className="mb-4 flex items-end justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">Candidates</h1>
+          <p aria-live="polite" className="text-muted tabular-nums">
+            {data ? `${data.total}${hasFilters ? " matching" : ""} ${data.total === 1 ? "candidate" : "candidates"}` : " "}
+          </p>
+        </div>
+        <Link to="/candidates/import" className={buttonStyles()}>
+          <Upload size={16} aria-hidden="true" />
+          Import
+        </Link>
       </header>
       <CandidateFilters
         q={q}
