@@ -1,6 +1,79 @@
+import { z } from "zod";
 import { env } from "../config/env.js";
+import { BLOCKER_TYPES } from "../models/constants.js";
 
-const HEALTH_TIMEOUT_MS = 2000;
+const HEALTH_TIMEOUT_MS = 2_000;
+const CALL_TIMEOUT_MS = 75_000; // a little longer than the AI service waits for Gemini
+
+// These will fail the same way every time, so trying again is pointless.
+const PERMANENT_ERRORS = ["AI_NOT_SET_UP", "INVALID_INTERNAL_KEY", "VALIDATION_ERROR", "NOT_FOUND"];
+
+export class AiError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+    this.canRetry = !PERMANENT_ERRORS.includes(code);
+  }
+}
+
+const text = z.string().nullable();
+
+const resumeAnswer = z.object({
+  is_resume: z.boolean(),
+  name: text,
+  email: text,
+  phone: text,
+  location: text,
+  current_title: text,
+  summary: z.string(),
+  skills: z.array(z.object({ name: z.string(), quote: z.string() })),
+  experience: z.array(
+    z.object({
+      title: z.string(),
+      company: z.string(),
+      start: text,
+      end: text,
+      is_current: z.boolean(),
+      highlights: z.array(z.string()),
+    }),
+  ),
+  education: z.array(z.string()),
+});
+
+const blockerAnswer = z.object({
+  type: z.enum(BLOCKER_TYPES),
+  detail: z.string(),
+  skill: text,
+  quote: z.string(),
+});
+
+async function call(path, body, schema) {
+  let response;
+  let data;
+  try {
+    response = await fetch(new URL(path, env.AI_SERVICE_URL), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-internal-key": env.INTERNAL_API_KEY },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+    });
+    data = await response.json();
+  } catch (err) {
+    if (err.name === "TimeoutError") throw new AiError("AI_TIMEOUT", "The AI took too long to answer.");
+    throw new AiError("AI_DOWN", "The AI service is not running.");
+  }
+
+  if (!response.ok) {
+    throw new AiError(data.error?.code ?? "AI_FAILED", data.error?.message ?? "The AI could not answer.");
+  }
+  const answer = schema.safeParse(data);
+  if (!answer.success) throw new AiError("AI_BAD_ANSWER", "The AI answer was not in the expected form.");
+  return answer.data;
+}
+
+export const extractResume = (resumeText) => call("/extract/resume", { text: resumeText }, resumeAnswer);
+
+export const suggestBlocker = (application) => call("/extract/blocker", application, blockerAnswer);
 
 /** Asks the AI service if it is running. Never throws, because the app must work without it. */
 export async function checkAi() {

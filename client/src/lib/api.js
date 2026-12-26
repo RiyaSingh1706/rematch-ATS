@@ -9,14 +9,15 @@ export class ApiError extends Error {
 }
 
 export async function api(path, { method = "GET", body, signal } = {}) {
+  const isForm = body instanceof FormData; // files; the browser sets the right headers for these
   let response;
   try {
     response = await fetch(BASE_URL + path, {
       method,
       signal,
       credentials: "include",
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      headers: body && !isForm ? { "Content-Type": "application/json" } : undefined,
+      body: isForm ? body : body && JSON.stringify(body),
     });
   } catch (error) {
     if (error.name === "AbortError") throw error;

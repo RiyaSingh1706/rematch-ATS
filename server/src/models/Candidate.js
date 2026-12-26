@@ -36,6 +36,7 @@ const candidateSchema = new Schema(
       rawText: String,
       textHash: String,
       uploadedAt: Date,
+      hasOrdersForAi: Boolean, // the text tries to instruct AI tools, so a person should look closely
     },
     profile: {
       summary: String,

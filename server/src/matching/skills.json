@@ -1,0 +1,239 @@
+{
+  "programming languages: scripting": {
+    "python": ["python 3", "python3", "py"],
+    "ruby": [],
+    "perl": [],
+    "php": []
+  },
+  "javascript": {
+    "javascript": ["js", "es6", "ecmascript", "vanilla js", "vanilla javascript"],
+    "typescript": ["ts"]
+  },
+  "jvm languages": {
+    "java": ["core java", "java se", "java ee", "j2ee"],
+    "kotlin": [],
+    "scala": []
+  },
+  "systems languages": {
+    "go": ["golang"],
+    "rust": [],
+    "c++": ["cpp"],
+    "c": ["c language"],
+    "c#": ["c sharp", "csharp"]
+  },
+  "node frameworks": {
+    "node.js": ["node", "nodejs", "node js"],
+    "express": ["express.js", "expressjs"],
+    "nestjs": ["nest.js", "nest js"],
+    "fastify": []
+  },
+  "java frameworks": {
+    "spring boot": ["springboot"],
+    "spring": ["spring framework", "spring mvc"],
+    "hibernate": ["jpa"]
+  },
+  "python frameworks": {
+    "django": ["django rest framework", "drf"],
+    "flask": [],
+    "fastapi": ["fast api"]
+  },
+  "frontend frameworks": {
+    "react": ["react.js", "reactjs", "react js"],
+    "vue": ["vue.js", "vuejs", "vue js"],
+    "angular": ["angularjs", "angular.js"],
+    "svelte": ["sveltekit"]
+  },
+  "react server frameworks": {
+    "next.js": ["nextjs", "next js"],
+    "remix": ["remix.run"]
+  },
+  "frontend state": {
+    "redux": ["redux toolkit", "rtk"],
+    "zustand": [],
+    "mobx": []
+  },
+  "styling": {
+    "css": ["css3", "html and css", "html/css", "html & css", "html css", "modern css"],
+    "sass": ["scss"],
+    "tailwind css": ["tailwind", "tailwindcss"],
+    "bootstrap": []
+  },
+  "html": {
+    "html": ["html5", "semantic html"]
+  },
+  "frontend testing": {
+    "jest": [],
+    "vitest": [],
+    "react testing library": ["testing library", "rtl"]
+  },
+  "browser testing": {
+    "cypress": ["cypress.io"],
+    "playwright": [],
+    "selenium": ["selenium webdriver"]
+  },
+  "frontend quality": {
+    "accessibility": ["a11y", "wcag", "web accessibility", "aria"],
+    "web performance": ["web vitals", "core web vitals"]
+  },
+  "api styles": {
+    "graphql": ["apollo", "apollo graphql"],
+    "rest": ["rest api", "rest apis", "restful api", "restful apis", "restful services"],
+    "grpc": []
+  },
+  "sql databases": {
+    "postgresql": ["postgres", "postgre sql", "psql"],
+    "mysql": ["my sql", "mariadb"],
+    "sql server": ["mssql", "ms sql", "microsoft sql server"],
+    "oracle database": ["oracle db", "oracle"]
+  },
+  "sql": {
+    "sql": ["structured query language", "advanced sql"]
+  },
+  "document databases": {
+    "mongodb": ["mongo", "mongo db", "mongoose"],
+    "dynamodb": ["dynamo db", "aws dynamodb"],
+    "firestore": ["firebase firestore"]
+  },
+  "caches": {
+    "redis": [],
+    "memcached": []
+  },
+  "search engines": {
+    "elasticsearch": ["elastic search", "elk"],
+    "opensearch": []
+  },
+  "message queues": {
+    "kafka": ["apache kafka"],
+    "rabbitmq": ["rabbit mq"],
+    "sqs": ["aws sqs", "amazon sqs"]
+  },
+  "cloud platforms": {
+    "aws": ["amazon web services", "amazon aws"],
+    "azure": ["microsoft azure", "ms azure"],
+    "gcp": ["google cloud", "google cloud platform"]
+  },
+  "containers": {
+    "docker": ["docker compose", "docker-compose"],
+    "podman": []
+  },
+  "container orchestration": {
+    "kubernetes": ["k8s", "eks", "gke", "aks"],
+    "openshift": [],
+    "docker swarm": []
+  },
+  "infrastructure as code": {
+    "terraform": ["hashicorp terraform"],
+    "cloudformation": ["aws cloudformation"],
+    "pulumi": []
+  },
+  "configuration management": {
+    "ansible": [],
+    "chef": [],
+    "puppet": []
+  },
+  "delivery pipelines": {
+    "ci/cd": ["ci cd", "cicd", "ci-cd", "continuous integration", "continuous delivery"],
+    "jenkins": [],
+    "github actions": ["gh actions"],
+    "gitlab ci": ["gitlab ci/cd"]
+  },
+  "monitoring": {
+    "prometheus": [],
+    "grafana": [],
+    "datadog": []
+  },
+  "operations": {
+    "linux": ["unix", "ubuntu"],
+    "networking": ["computer networking"],
+    "incident response": ["on-call", "on call", "incident management"]
+  },
+  "version control": {
+    "git": ["github", "gitlab", "version control"]
+  },
+  "big data processing": {
+    "spark": ["apache spark", "pyspark"],
+    "hadoop": ["apache hadoop"],
+    "flink": ["apache flink"]
+  },
+  "data pipelines": {
+    "airflow": ["apache airflow"],
+    "dagster": [],
+    "prefect": []
+  },
+  "data modelling": {
+    "dbt": ["data build tool"]
+  },
+  "data warehouses": {
+    "snowflake": [],
+    "bigquery": ["big query", "google bigquery"],
+    "redshift": ["amazon redshift", "aws redshift"],
+    "databricks": []
+  },
+  "dashboards": {
+    "tableau": [],
+    "power bi": ["powerbi", "microsoft power bi"],
+    "looker": ["looker studio"]
+  },
+  "python data tools": {
+    "pandas": [],
+    "numpy": [],
+    "polars": []
+  },
+  "machine learning": {
+    "machine learning": ["ml"],
+    "deep learning": [],
+    "scikit-learn": ["sklearn", "scikit learn"],
+    "tensorflow": ["keras"],
+    "pytorch": []
+  },
+  "statistics": {
+    "statistics": ["statistical analysis", "statistical modelling", "statistical modeling"]
+  },
+  "experiments": {
+    "a/b testing": ["ab testing", "a/b tests", "experimentation", "split testing"]
+  },
+  "product planning": {
+    "product strategy": ["product vision"],
+    "roadmapping": ["product roadmap", "product roadmaps", "roadmap planning", "roadmaps"],
+    "product discovery": []
+  },
+  "product growth": {
+    "pricing": ["pricing strategy"],
+    "go-to-market": ["go to market", "gtm", "go-to-market strategy"]
+  },
+  "product analytics": {
+    "analytics": ["product analytics", "data analysis", "data analytics"],
+    "google analytics": ["ga4"],
+    "mixpanel": [],
+    "amplitude": []
+  },
+  "ways of working": {
+    "agile": ["scrum", "kanban", "agile methodologies", "agile/scrum"],
+    "stakeholder management": ["stakeholder communication", "stakeholder engagement"]
+  },
+  "api products": {
+    "api products": ["api product management", "platform products"]
+  },
+  "design tools": {
+    "figma": [],
+    "sketch": [],
+    "adobe xd": ["xd"]
+  },
+  "interface design": {
+    "interaction design": ["ixd"],
+    "visual design": ["ui design", "user interface design"],
+    "prototyping": ["prototypes", "wireframing", "wireframes"],
+    "motion design": ["motion graphics", "ui animation"]
+  },
+  "design systems": {
+    "design systems": ["design system", "component libraries", "component library"]
+  },
+  "design research": {
+    "user research": ["ux research", "user interviews"],
+    "usability testing": ["usability tests", "user testing"]
+  },
+  "content and structure": {
+    "information architecture": [],
+    "ux writing": ["content design", "microcopy"]
+  }
+}

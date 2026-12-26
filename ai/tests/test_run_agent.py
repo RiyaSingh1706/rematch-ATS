@@ -57,6 +57,11 @@ async def test_a_reached_limit_has_its_own_code(monkeypatch):
     assert await error_code() == "AI_BUSY"
 
 
+async def test_a_refused_gemini_key_is_explained(monkeypatch):
+    gemini_does(monkeypatch, fail_with("API key not valid. Please pass a valid API key.", 400))
+    assert await error_code() == "AI_NOT_SET_UP"
+
+
 async def test_text_that_is_not_the_schema_is_refused(monkeypatch):
     gemini_does(monkeypatch, lambda: ModelResponse(role="assistant", content="Sorry, I cannot help."))
     assert await error_code() == "AI_BAD_ANSWER"

@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
+import { uploadFiles } from "../middleware/uploadFiles.js";
 import { BLOCKER_TYPES, CONSENT_STATUSES, OUTCOMES, STAGES } from "../models/constants.js";
 import { getCandidate, isObjectId, listCandidates, updateCandidate } from "../services/candidateService.js";
 import { importCandidates } from "../services/importService.js";
+import { reextractResume, uploadResumes } from "../services/resumeService.js";
 
 const idSchema = z.object({ id: z.string().refine(isObjectId, "is not a valid id") });
 
@@ -82,4 +84,13 @@ candidatesRouter.patch("/:id", async (req, res) => {
 candidatesRouter.post("/import", async (req, res) => {
   const body = importSchema.parse(req.body);
   res.status(body.commit ? 201 : 200).json(await importCandidates(body));
+});
+
+candidatesRouter.post("/upload", uploadFiles, async (req, res) => {
+  res.status(202).json(await uploadResumes(req.files));
+});
+
+candidatesRouter.post("/:id/reextract", async (req, res) => {
+  const { id } = idSchema.parse(req.params);
+  res.status(202).json(await reextractResume(id));
 });

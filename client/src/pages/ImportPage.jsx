@@ -1,6 +1,6 @@
-import { BackLink } from "../components/BackLink.jsx";
 import { ColumnGuide } from "../features/import/ColumnGuide.jsx";
 import { FilePicker } from "../features/import/FilePicker.jsx";
+import { ImportHeader } from "../features/import/ImportHeader.jsx";
 import { ImportResult } from "../features/import/ImportResult.jsx";
 import { useImport } from "../features/import/useImport.js";
 
@@ -9,12 +9,7 @@ export function ImportPage() {
 
   return (
     <>
-      <title>Import candidates · Rematch</title>
-      <BackLink to="/candidates">All candidates</BackLink>
-      <header className="mt-4 mb-6">
-        <h1 className="text-xl font-semibold tracking-tight">Import candidates</h1>
-        <p className="text-muted">Add many people at once from a CSV file, with one person in each row.</p>
-      </header>
+      <ImportHeader>Add many people at once from a CSV file, with one person in each row.</ImportHeader>
       {result ? (
         <ImportResult result={result} fileName={fileName} save={save} onReset={reset} />
       ) : (

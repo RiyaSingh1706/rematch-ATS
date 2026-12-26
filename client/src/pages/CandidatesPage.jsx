@@ -56,7 +56,7 @@ export function CandidatesPage() {
           title="No candidates yet"
           message="Import a CSV file to add your first people."
           action={
-            <Link to="/candidates/import" className={buttonStyles("primary")}>
+            <Link to="/candidates/import/resumes" className={buttonStyles("primary")}>
               Import candidates
             </Link>
           }
@@ -86,7 +86,7 @@ export function CandidatesPage() {
             {data ? `${data.total}${hasFilters ? " matching" : ""} ${data.total === 1 ? "candidate" : "candidates"}` : " "}
           </p>
         </div>
-        <Link to="/candidates/import" className={buttonStyles()}>
+        <Link to="/candidates/import/resumes" className={buttonStyles()}>
           <Upload size={16} aria-hidden="true" />
           Import
         </Link>

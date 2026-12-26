@@ -55,6 +55,8 @@ async def run_agent[T: BaseModel](agent: Agent, prompt: str, output_schema: type
 
 def _failed(agent: Agent, detail: str) -> AIServiceError:
     logger.warning("%s: %s", agent.name, detail[:500])
+    if "API_KEY_INVALID" in detail or "API key not valid" in detail:
+        return AIServiceError("AI_NOT_SET_UP", "Gemini did not accept GEMINI_API_KEY in ai/.env.", 503)
     if "RESOURCE_EXHAUSTED" in detail or "429" in detail:
-        return AIServiceError("AI_BUSY", "The AI limit is reached for now. Try again in a minute.", 429)
+        return AIServiceError("AI_BUSY", "The AI limit is reached for now.", 429)
     return AIServiceError("AI_FAILED", "The AI could not answer. Try again.")

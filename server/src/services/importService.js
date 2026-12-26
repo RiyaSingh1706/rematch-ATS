@@ -1,12 +1,24 @@
 import mongoose from "mongoose";
+import { canonicalSkill } from "../matching/skills.js";
 import { Application } from "../models/Application.js";
+import { BackgroundJob } from "../models/BackgroundJob.js";
 import { Candidate } from "../models/Candidate.js";
 import { buildSearchText } from "./candidateText.js";
 import { readCsv } from "./csvRows.js";
 
+// "React; ReactJS" is one skill written twice, so only the first is kept.
+function toSkills(names) {
+  const skills = new Map();
+  for (const name of names) {
+    const canonical = canonicalSkill(name);
+    if (!skills.has(canonical)) skills.set(canonical, { name, canonical });
+  }
+  return [...skills.values()];
+}
+
 function toCandidate(row) {
   const profile = {
-    skills: row.skills.map((name) => ({ name, canonical: name.toLowerCase() })),
+    skills: toSkills(row.skills),
     experience: [],
     totalYears: row.total_years,
   };
@@ -40,7 +52,7 @@ function toApplication(row, candidateId) {
       ? {
           type: row.blocker,
           detail: row.blocker_detail ?? "",
-          skill: row.blocker_skill,
+          skill: row.blocker_skill && canonicalSkill(row.blocker_skill),
           source: "human",
           confirmed: true,
         }
@@ -86,7 +98,15 @@ async function saveRows(rows) {
   // Either everything is saved or nothing is, so a failure never leaves half an import behind.
   await mongoose.connection.transaction(async (session) => {
     await Candidate.insertMany(candidates, { session });
-    await Application.insertMany(applications, { session });
+    const saved = await Application.insertMany(applications, { session });
+    // Notes without a reason: the AI reads them later and suggests one.
+    const unexplained = saved.filter(
+      ({ notes, blocker, outcome }) => notes && !blocker && !["hired", "active"].includes(outcome),
+    );
+    await BackgroundJob.insertMany(
+      unexplained.map(({ _id }) => ({ type: "suggest_blocker", payload: { applicationId: _id } })),
+      { session },
+    );
   });
 }
 

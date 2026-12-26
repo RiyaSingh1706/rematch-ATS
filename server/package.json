@@ -10,7 +10,8 @@
     "create-user": "node src/seed/createUser.js",
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "seed": "node src/seed/seedCandidates.js"
+    "seed": "node src/seed/seedCandidates.js",
+    "test": "vitest run"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -22,12 +23,18 @@
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
+    "mammoth": "^1.13.1",
     "mongoose": "^9.13.6",
+    "multer": "^2.5.0",
+    "unpdf": "^3.1.0",
     "zod": "^4.6.7"
   },
   "description": "",
   "main": "index.js",
   "keywords": [],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
 }
