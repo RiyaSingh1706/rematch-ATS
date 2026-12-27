@@ -40,3 +40,15 @@ export const TEAMS = {
   product: "Product",
   design: "Design",
 };
+
+export const WORK_MODES = {
+  onsite: "On site",
+  hybrid: "Hybrid",
+  remote: "Remote",
+};
+
+export const ROLE_STATUSES = {
+  draft: "Draft",
+  open: "Open",
+  closed: "Closed",
+};

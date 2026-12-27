@@ -10,6 +10,7 @@ import { applicationsRouter } from "./routes/applications.js";
 import { authRouter } from "./routes/auth.js";
 import { candidatesRouter } from "./routes/candidates.js";
 import { jobsRouter } from "./routes/jobs.js";
+import { rolesRouter } from "./routes/roles.js";
 import { checkAi } from "./services/aiClient.js";
 
 export const app = express();
@@ -37,6 +38,7 @@ app.use("/api", requireAuth);
 app.use("/api/candidates", candidatesRouter);
 app.use("/api/applications", applicationsRouter);
 app.use("/api/jobs", jobsRouter);
+app.use("/api/roles", rolesRouter);
 
 app.use(notFound);
 app.use(errorHandler);

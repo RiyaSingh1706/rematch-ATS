@@ -1,4 +1,4 @@
-import { LogOut, PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
+import { Briefcase, LogOut, PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { FullscreenButton } from "../components/FullscreenButton.jsx";
@@ -8,7 +8,10 @@ import { useLogout, useMe } from "../features/auth/queries.js";
 import { useSidebar } from "../lib/useSidebar.js";
 import { SidebarHandle } from "./SidebarHandle.jsx";
 
-const NAV_ITEMS = [{ to: "/candidates", label: "Candidates", icon: Users }];
+const NAV_ITEMS = [
+  { to: "/candidates", label: "Candidates", icon: Users },
+  { to: "/roles", label: "Roles", icon: Briefcase },
+];
 
 function Account({ isSmall }) {
   const { data: user } = useMe();
@@ -61,7 +64,7 @@ export function AppShell() {
               <NavLink
                 key={to}
                 to={to}
-                title={isSmall ? label : undefined}
+                title={label}
                 className={({ isActive }) =>
                   `flex h-9 items-center gap-2.5 rounded-lg px-2.5 font-medium focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ink ${
                     isActive ? "bg-sidebar-active" : "hover:bg-sidebar-active/50"
@@ -69,7 +72,7 @@ export function AppShell() {
                 }
               >
                 <Icon size={16} aria-hidden="true" className="shrink-0" />
-                <span className={hideWhenSmall}>{label}</span>
+                <span className={`max-md:sr-only ${hideWhenSmall}`}>{label}</span>
               </NavLink>
             ))}
           </nav>
