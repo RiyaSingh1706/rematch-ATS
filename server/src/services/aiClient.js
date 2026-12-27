@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { env } from "../config/env.js";
+import { EMBEDDING_SIZE } from "../config/searchIndexes.js";
 import { BLOCKER_TYPES } from "../models/constants.js";
 
 const HEALTH_TIMEOUT_MS = 2_000;
@@ -47,6 +48,8 @@ const blockerAnswer = z.object({
   quote: z.string(),
 });
 
+const embeddingAnswer = z.object({ embeddings: z.array(z.array(z.number()).length(EMBEDDING_SIZE)) });
+
 async function call(path, body, schema) {
   let response;
   let data;
@@ -74,6 +77,13 @@ async function call(path, body, schema) {
 export const extractResume = (resumeText) => call("/extract/resume", { text: resumeText }, resumeAnswer);
 
 export const suggestBlocker = (application) => call("/extract/blocker", application, blockerAnswer);
+
+/** mode is "document" for the people we search, and "query" for what we are looking for. */
+export async function embedTexts(texts, mode) {
+  const { embeddings } = await call("/embed", { texts, mode }, embeddingAnswer);
+  if (embeddings.length !== texts.length) throw new AiError("AI_BAD_ANSWER", "The AI left out some of the texts.");
+  return embeddings;
+}
 
 /** Asks the AI service if it is running. Never throws, because the app must work without it. */
 export async function checkAi() {

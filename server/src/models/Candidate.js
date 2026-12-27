@@ -76,6 +76,11 @@ const candidateSchema = new Schema(
   },
 );
 
+// An embedding belongs to one text. When the text changes, the old one goes and a new one is made later.
+candidateSchema.pre("save", function dropOldEmbedding() {
+  if (!this.isNew && this.isModified("searchText")) this.embedding = undefined;
+});
+
 candidateSchema.index({ name: 1 });
 candidateSchema.index({ tags: 1 });
 candidateSchema.index({ updatedAt: -1 });

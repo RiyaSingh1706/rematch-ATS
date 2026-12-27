@@ -1,6 +1,7 @@
 import { app } from "./app.js";
 import { connectDatabase } from "./config/db.js";
 import { env } from "./config/env.js";
+import { startEmbedder } from "./jobs/embedder.js";
 import { startWorker } from "./jobs/worker.js";
 import { Application } from "./models/Application.js";
 import { BackgroundJob } from "./models/BackgroundJob.js";
@@ -25,6 +26,7 @@ try {
 }
 
 startWorker();
+startEmbedder();
 
 // While we build, only this computer can reach the server. This changes when we go live.
 app.listen(env.PORT, "127.0.0.1", (err) => {
