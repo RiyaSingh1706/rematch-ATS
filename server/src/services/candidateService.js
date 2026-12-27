@@ -4,6 +4,7 @@ import { Application } from "../models/Application.js";
 import { Candidate } from "../models/Candidate.js";
 import { STAGES } from "../models/constants.js";
 import { buildSearchText } from "./candidateText.js";
+import { cleanReviewedProfile } from "./reviewedProfile.js";
 
 const TEXT_FILTERS = { skill: "profile.skills.name", title: "currentTitle", city: "location" };
 const SEARCH_FIELDS = ["name", "email", "currentTitle", "location", "profile.skills.name"];
@@ -149,13 +150,17 @@ export async function getCandidate(id) {
   return { ...candidate.toJSON(), applications };
 }
 
-export async function updateCandidate(id, changes) {
+export async function updateCandidate(id, { profile, ...changes }) {
   const candidate = await Candidate.findById(id);
   if (!candidate) throw new AppError(404, "CANDIDATE_NOT_FOUND", "This candidate does not exist.");
 
   candidate.set(changes);
+  if (profile) {
+    candidate.profile = cleanReviewedProfile(profile, candidate.resume?.rawText);
+    candidate.profileStatus = "reviewed"; // a person has just checked it
+  }
   if (changes.doNotContact === false) candidate.doNotContactReason = undefined;
-  if (candidate.isModified("currentTitle")) candidate.searchText = buildSearchText(candidate);
+  if (profile || candidate.isModified("currentTitle")) candidate.searchText = buildSearchText(candidate);
 
   await candidate.save();
   return getCandidate(id);

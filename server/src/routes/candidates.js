@@ -42,6 +42,35 @@ const listSchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+// A month such as "2024-03", or nothing.
+const month = z
+  .string()
+  .regex(/^(19|20)\d{2}-(0[1-9]|1[0-2])$/, "should look like 2024-03")
+  .transform((value) => new Date(`${value}-01T00:00:00Z`))
+  .optional();
+
+const jobSchema = z
+  .strictObject({
+    title: z.string().trim().min(1, "is empty").max(120),
+    company: z.string().trim().min(1, "is empty").max(120),
+    start: month,
+    end: month,
+    highlights: z.array(z.string().trim().min(1).max(500)).max(30),
+  })
+  .refine((job) => !job.start || !job.end || job.end >= job.start, {
+    path: ["end"],
+    message: "is before the start",
+  });
+
+// The whole profile at once, after a person has checked it.
+const profileSchema = z.strictObject({
+  summary: z.string().trim().max(600),
+  skills: z.array(z.strictObject({ name: z.string().trim().min(1).max(80), quote: z.string().max(1000) })).max(100),
+  experience: z.array(jobSchema).max(40),
+  education: z.array(z.string().trim().min(1).max(300)).max(20),
+  totalYears: z.number().min(0).max(60).optional(),
+});
+
 const updateSchema = z
   .strictObject({
     name: z.string().trim().min(1).max(120),
@@ -49,6 +78,7 @@ const updateSchema = z
     phone: z.string().trim().max(40),
     location: z.string().trim().max(120),
     currentTitle: z.string().trim().max(120),
+    profile: profileSchema,
     tags: z.array(z.string().trim().toLowerCase().min(1).max(50)).max(20),
     doNotContact: z.boolean(),
     doNotContactReason: z.string().trim().max(300),
