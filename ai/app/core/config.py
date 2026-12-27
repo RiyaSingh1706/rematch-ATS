@@ -16,6 +16,8 @@ class Settings(BaseSettings):
 
     llm_model: str = "gemini-3.5-flash-lite"
     draft_model: str = "gemini-3.8-flash"
+    embed_model: str = "gemini-embedding-001"
+    embed_dim: int = 1536  # the search index in MongoDB uses the same number
     llm_timeout_seconds: float = Field(default=60, gt=0)
 
 

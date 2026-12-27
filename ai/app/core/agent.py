@@ -32,8 +32,7 @@ async def run_agent[T: BaseModel](agent: Agent, prompt: str, output_schema: type
     error text where the answer should be. Every agent goes through here so that text can
     never be mistaken for an answer.
     """
-    if not settings.gemini_api_key.get_secret_value():
-        raise AIServiceError("AI_NOT_SET_UP", "Add GEMINI_API_KEY to ai/.env.", 503)
+    require_gemini_key()
 
     try:
         result = await asyncio.wait_for(agent.arun(prompt), settings.llm_timeout_seconds)
@@ -41,10 +40,10 @@ async def run_agent[T: BaseModel](agent: Agent, prompt: str, output_schema: type
         logger.warning("%s: no answer after %s seconds", agent.name, settings.llm_timeout_seconds)
         raise AIServiceError("AI_TIMEOUT", "The AI took too long to answer. Try again.", 504) from None
     except AgnoError as err:
-        raise _failed(agent, str(err)) from err
+        raise explain_failure(agent.name, str(err)) from err
 
     if result.status == RunStatus.error:
-        raise _failed(agent, str(result.content))
+        raise explain_failure(agent.name, str(result.content))
 
     if not isinstance(result.content, output_schema):
         logger.warning("%s: the answer did not match %s", agent.name, output_schema.__name__)
@@ -53,8 +52,16 @@ async def run_agent[T: BaseModel](agent: Agent, prompt: str, output_schema: type
     return result.content
 
 
-def _failed(agent: Agent, detail: str) -> AIServiceError:
-    logger.warning("%s: %s", agent.name, detail[:500])
+def require_gemini_key() -> str:
+    key = settings.gemini_api_key.get_secret_value()
+    if not key:
+        raise AIServiceError("AI_NOT_SET_UP", "Add GEMINI_API_KEY to ai/.env.", 503)
+    return key
+
+
+def explain_failure(name: str, detail: str) -> AIServiceError:
+    """Write the full reason in the terminal, and return an error that is safe to show to people."""
+    logger.warning("%s: %s", name, detail[:500])
     if "API_KEY_INVALID" in detail or "API key not valid" in detail:
         return AIServiceError("AI_NOT_SET_UP", "Gemini did not accept GEMINI_API_KEY in ai/.env.", 503)
     if "RESOURCE_EXHAUSTED" in detail or "429" in detail:

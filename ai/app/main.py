@@ -3,7 +3,7 @@ from fastapi import Depends, FastAPI
 from app.core.config import settings
 from app.core.errors import add_error_handlers
 from app.core.security import require_internal_key
-from app.routers import extract
+from app.routers import embed, extract
 
 app = FastAPI(
     title="Rematch AI",
@@ -15,6 +15,7 @@ app = FastAPI(
 )
 add_error_handlers(app)
 app.include_router(extract.router)
+app.include_router(embed.router)
 
 
 @app.get("/health")
