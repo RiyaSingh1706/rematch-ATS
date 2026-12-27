@@ -19,6 +19,11 @@ export function SkillsPanel({ skills }) {
   );
 }
 
+function formatPeriod({ start, end }) {
+  if (!start) return end ? `Until ${formatMonth(end)}` : "Dates not given";
+  return `${formatMonth(start)} to ${end ? formatMonth(end) : "present"}`;
+}
+
 export function ExperiencePanel({ profile, resume }) {
   const { experience = [], education = [] } = profile ?? {};
 
@@ -27,14 +32,12 @@ export function ExperiencePanel({ profile, resume }) {
       {experience.length === 0 && <p className="text-muted">No work history recorded yet.</p>}
       <ol className="grid gap-5">
         {experience.map((job) => (
-          <li key={`${job.company}-${job.start}`}>
+          <li key={`${job.title}-${job.company}-${job.start}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
               <h3 className="font-semibold">
                 {job.title}, {job.company}
               </h3>
-              <p className="text-muted">
-                {formatMonth(job.start)} to {job.end ? formatMonth(job.end) : "present"}
-              </p>
+              <p className="text-muted">{formatPeriod(job)}</p>
             </div>
             <ul className="mt-1 max-w-prose list-disc pl-5 marker:text-muted">
               {job.highlights.map((line) => (

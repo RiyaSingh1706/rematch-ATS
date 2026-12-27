@@ -7,6 +7,7 @@ import { ImportPage } from "./pages/ImportPage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { NotFoundPage } from "./pages/NotFoundPage.jsx";
 import { ResumesPage } from "./pages/ResumesPage.jsx";
+import { ReviewPage } from "./pages/ReviewPage.jsx";
 
 export function App() {
   return (
@@ -19,6 +20,7 @@ export function App() {
           <Route path="candidates/import" element={<ImportPage />} />
           <Route path="candidates/import/resumes" element={<ResumesPage />} />
           <Route path="candidates/:id" element={<CandidatePage />} />
+          <Route path="candidates/:id/review" element={<ReviewPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

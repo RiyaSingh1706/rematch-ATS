@@ -6,6 +6,7 @@ import { ApplicationHistory } from "../features/candidates/ApplicationHistory.js
 import { ContactPanel } from "../features/candidates/ContactPanel.jsx";
 import { ExperiencePanel, SkillsPanel } from "../features/candidates/ProfilePanels.jsx";
 import { useCandidate } from "../features/candidates/queries.js";
+import { ReviewNotice } from "../features/review/ReviewNotice.jsx";
 
 function LoadingPage() {
   return (
@@ -32,6 +33,9 @@ function CandidateDetails({ candidate }) {
         <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
         <p className="text-muted">{facts.join(", ")}</p>
         {profile?.summary && <p className="mt-3 max-w-prose">{profile.summary}</p>}
+        <div className="mt-4">
+          <ReviewNotice candidate={candidate} />
+        </div>
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid gap-4">
