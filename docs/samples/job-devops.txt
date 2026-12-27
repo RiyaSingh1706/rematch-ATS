@@ -1,0 +1,14 @@
+DevOps Engineer
+
+We run a payments platform with around 60 services, and we want releases to be boring. You will join a team of four that looks after our cloud and our delivery pipelines.
+
+You have
+- At least three years of experience in a DevOps or platform role
+- Kubernetes in production, including upgrades
+- Terraform for everything you create
+- Experience with one large cloud, preferably AWS
+- Calm habits during incidents
+
+It is a plus if you know Prometheus or have used Ansible.
+
+This role is fully remote within India. We talk about pay in the first call.

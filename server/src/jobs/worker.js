@@ -1,7 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { AppError } from "../middleware/errors.js";
 import { BackgroundJob } from "../models/BackgroundJob.js";
-import { AiError } from "../services/aiClient.js";
 import { readResume } from "./readResume.js";
 import { suggestBlocker } from "./suggestBlocker.js";
 
@@ -42,14 +41,15 @@ function saveJob(job, update) {
 }
 
 async function handleFailure(job, err) {
-  const isKnown = err instanceof AppError || err instanceof AiError;
+  const isKnown = err instanceof AppError;
   if (!isKnown) console.error(`Job ${job.type} failed:`, err);
 
   const error = {
     code: isKnown ? err.code : "INTERNAL_ERROR",
     message: isKnown ? err.message : "Something went wrong while doing this.",
   };
-  const canRetry = err instanceof AppError ? false : (err.canRetry ?? true);
+  // AI errors say if trying again can help. Our own errors will not change, and unknown ones might.
+  const canRetry = err.canRetry ?? !isKnown;
 
   if (canRetry && job.attempts < MAX_ATTEMPTS) {
     const runAfter = new Date(Date.now() + waitBeforeRetry(err.code, job.attempts));

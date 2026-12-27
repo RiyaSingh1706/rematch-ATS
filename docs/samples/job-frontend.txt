@@ -1,0 +1,19 @@
+Senior Frontend Engineer
+Team: Web Platform
+Pune, hybrid (3 days in the office)
+
+About the role
+We are rebuilding our booking website and need someone who has done this before. You will own the new front end together with two other engineers and a designer.
+
+What you will need
+- 4 to 8 years of experience building web apps
+- Strong React in production
+- TypeScript in your daily work
+- A good eye for web performance: our pages must load fast on cheap phones
+- You write tests, ideally with Jest
+
+Nice to have
+- Next.js
+- Experience with accessibility audits
+
+Pay: 28 to 38 LPA

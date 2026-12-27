@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { env } from "../config/env.js";
 import { EMBEDDING_SIZE } from "../config/searchIndexes.js";
-import { BLOCKER_TYPES } from "../models/constants.js";
+import { AppError } from "../middleware/errors.js";
+import { BLOCKER_TYPES, REQUIREMENT_KINDS, WORK_MODES } from "../models/constants.js";
 
 const HEALTH_TIMEOUT_MS = 2_000;
 const CALL_TIMEOUT_MS = 75_000; // a little longer than the AI service waits for Gemini
@@ -9,10 +10,9 @@ const CALL_TIMEOUT_MS = 75_000; // a little longer than the AI service waits for
 // These will fail the same way every time, so trying again is pointless.
 const PERMANENT_ERRORS = ["AI_NOT_SET_UP", "INVALID_INTERNAL_KEY", "VALIDATION_ERROR", "NOT_FOUND"];
 
-export class AiError extends Error {
+export class AiError extends AppError {
   constructor(code, message) {
-    super(message);
-    this.code = code;
+    super(code === "AI_BUSY" ? 429 : 503, code, message);
     this.canRetry = !PERMANENT_ERRORS.includes(code);
   }
 }
@@ -48,6 +48,30 @@ const blockerAnswer = z.object({
   quote: z.string(),
 });
 
+const number = z.number().nullable();
+
+const jobAnswer = z.object({
+  is_job_description: z.boolean(),
+  title: text,
+  department: text,
+  location: text,
+  work_mode: z.enum(WORK_MODES).nullable(),
+  min_years: number,
+  max_years: number,
+  pay_min: number,
+  pay_max: number,
+  currency: text,
+  requirements: z.array(
+    z.object({
+      label: z.string().trim().min(1),
+      skill: text,
+      kind: z.enum(REQUIREMENT_KINDS),
+      weight: z.number().int().min(1).max(3),
+      quote: z.string(),
+    }),
+  ),
+});
+
 const embeddingAnswer = z.object({ embeddings: z.array(z.array(z.number()).length(EMBEDDING_SIZE)) });
 
 async function call(path, body, schema) {
@@ -77,6 +101,8 @@ async function call(path, body, schema) {
 export const extractResume = (resumeText) => call("/extract/resume", { text: resumeText }, resumeAnswer);
 
 export const suggestBlocker = (application) => call("/extract/blocker", application, blockerAnswer);
+
+export const readJobDescription = (jobText) => call("/extract/job", { text: jobText }, jobAnswer);
 
 /** mode is "document" for the people we search, and "query" for what we are looking for. */
 export async function embedTexts(texts, mode) {

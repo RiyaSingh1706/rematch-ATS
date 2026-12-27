@@ -24,6 +24,21 @@ RESUME = {
 }
 BLOCKER = {"type": "location", "detail": "Could not relocate.", "skill": None, "quote": "not able to relocate"}
 NOTES = {"job_title": "Developer", "stage": "interview", "outcome": "rejected", "notes": "She is not able to relocate."}
+JOB = {
+    "is_job_description": True,
+    "title": "Frontend Developer",
+    "department": None,
+    "location": "Pune",
+    "work_mode": "hybrid",
+    "min_years": 3,
+    "max_years": None,
+    "pay_min": None,
+    "pay_max": None,
+    "currency": None,
+    "requirements": [
+        {"label": "Builds screens in React", "skill": "React", "kind": "must", "weight": 3, "quote": "strong React"}
+    ],
+}
 
 
 @pytest.fixture
@@ -56,6 +71,18 @@ def test_notes_become_a_blocker(gemini):
 def test_a_blocker_type_we_do_not_know_is_refused(gemini):
     gemini["answer"] = {**BLOCKER, "type": "bad_vibes"}
     assert client.post("/extract/blocker", json=NOTES).json()["error"]["code"] == "AI_BAD_ANSWER"
+
+
+def test_a_job_description_keeps_missing_values_empty(gemini):
+    gemini["answer"] = JOB
+    response = client.post("/extract/job", json={"text": "We need strong React"})
+    assert response.status_code == 200
+    assert response.json() == JOB
+
+
+def test_a_weight_outside_1_to_3_is_refused(gemini):
+    gemini["answer"] = {**JOB, "requirements": [{**JOB["requirements"][0], "weight": 9}]}
+    assert client.post("/extract/job", json={"text": "x"}).json()["error"]["code"] == "AI_BAD_ANSWER"
 
 
 def test_text_from_a_resume_never_reaches_the_instructions(gemini):

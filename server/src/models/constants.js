@@ -20,3 +20,9 @@ export const BLOCKER_TYPES = [
 export const PROFILE_STATUSES = ["pending", "extracted", "reviewed", "failed"];
 
 export const CONSENT_STATUSES = ["granted", "unknown", "withdrawn"];
+
+export const WORK_MODES = ["onsite", "hybrid", "remote"];
+
+export const ROLE_STATUSES = ["draft", "open", "closed"];
+
+export const REQUIREMENT_KINDS = ["must", "nice"];
