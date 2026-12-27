@@ -38,6 +38,13 @@ Fill in `server/.env`, then create the candidates and your account:
 ```
 npm run seed
 npm run create-user
+npm run create-indexes
+```
+
+While the server and the AI service run, every candidate gets an embedding. The server terminal shows how many are left. After that, try a search by meaning:
+
+```
+npm run search -- "someone who makes websites load faster"
 ```
 
 **AI service**
@@ -71,7 +78,16 @@ Use three terminals.
 
 Open http://localhost:5173 and sign in. http://localhost:5000/api/health shows whether the server, the database and the AI service are up.
 
-## Test the AI service
+## Tests
+
+**Server**
+
+```
+cd server
+npm test
+```
+
+**AI service**
 
 ```
 cd ai
@@ -80,3 +96,7 @@ python -m pytest
 ```
 
 The tests never call Gemini. To check your real key, run `python -m app.try_gemini`.
+
+## Sample resumes
+
+`docs/samples` has three made-up resumes to upload. One of them tries to trick the AI. Do not upload real people's resumes while you use the free Gemini plan, because Google may use what you send to improve its products.

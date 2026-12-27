@@ -11,7 +11,9 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "seed": "node src/seed/seedCandidates.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "create-indexes": "node src/scripts/createIndexes.js",
+    "search": "node src/scripts/searchCandidates.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
