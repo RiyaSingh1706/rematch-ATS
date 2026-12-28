@@ -66,4 +66,7 @@ def explain_failure(name: str, detail: str) -> AIServiceError:
         return AIServiceError("AI_NOT_SET_UP", "Gemini did not accept GEMINI_API_KEY in ai/.env.", 503)
     if "RESOURCE_EXHAUSTED" in detail or "429" in detail:
         return AIServiceError("AI_BUSY", "The AI limit is reached for now.", 429)
+    # Too many people use the model at this moment. It has nothing to do with our own limit.
+    if "UNAVAILABLE" in detail or "high demand" in detail or "overloaded" in detail:
+        return AIServiceError("AI_BUSY", "Gemini is very busy right now. Try again in a few minutes.", 503)
     return AIServiceError("AI_FAILED", "The AI could not answer. Try again.")

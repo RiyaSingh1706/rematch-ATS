@@ -72,6 +72,21 @@ const jobAnswer = z.object({
   ),
 });
 
+const evidenceAnswer = z.object({
+  candidates: z.array(
+    z.object({
+      candidate_id: z.string(),
+      verdicts: z.array(
+        z.object({
+          requirement_id: z.string(),
+          verdict: z.enum(["met", "adjacent", "not_evidenced"]),
+          quote: z.string(),
+        }),
+      ),
+    }),
+  ),
+});
+
 const embeddingAnswer = z.object({ embeddings: z.array(z.array(z.number()).length(EMBEDDING_SIZE)) });
 
 async function call(path, body, schema) {
@@ -103,6 +118,9 @@ export const extractResume = (resumeText) => call("/extract/resume", { text: res
 export const suggestBlocker = (application) => call("/extract/blocker", application, blockerAnswer);
 
 export const readJobDescription = (jobText) => call("/extract/job", { text: jobText }, jobAnswer);
+
+/** Asks which requirements each person can prove. At most 5 people in one call. */
+export const judgeEvidence = (question) => call("/evidence", question, evidenceAnswer);
 
 /** mode is "document" for the people we search, and "query" for what we are looking for. */
 export async function embedTexts(texts, mode) {

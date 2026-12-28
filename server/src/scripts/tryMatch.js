@@ -1,14 +1,34 @@
-// Shows the first ranking for a published role: npm run try-match -- "frontend"
+// Shows the ranking for a published role, without saving it: npm run try-match -- "frontend"
+import { setTimeout as sleep } from "node:timers/promises";
 import mongoose from "mongoose";
 import { connectDatabase } from "../config/db.js";
 import { EXCLUDED_REASONS } from "../matching/eligibility.js";
 import { scoreCandidate } from "../matching/scoreCandidate.js";
 import { semanticScore } from "../matching/semantic.js";
 import { Role } from "../models/Role.js";
+import { readEvidence } from "../services/evidenceService.js";
 import { findPeopleForRole } from "../services/roleSearch.js";
 
+const MAX_TRIES = 5;
+const WAIT_SECONDS = 30;
+const READ_BY_AI = 15;
 const SHOW = 10;
 const wanted = process.argv.slice(2).join(" ").trim().toLowerCase();
+
+const byFit = (a, b) => b.fit - a.fit || (String(a.candidate._id) < String(b.candidate._id) ? -1 : 1);
+
+// Gemini is sometimes too busy. Finished answers are saved, so each try only asks for the rest.
+async function readWithPatience(role, candidates) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await readEvidence(role, candidates);
+    } catch (err) {
+      if (!err.canRetry || attempt === MAX_TRIES) throw err;
+      console.log(`${err.message} Waiting ${WAIT_SECONDS} seconds, then try ${attempt + 1} of ${MAX_TRIES}.`);
+      await sleep(WAIT_SECONDS * 1000);
+    }
+  }
+}
 
 try {
   await connectDatabase();
@@ -20,18 +40,25 @@ try {
   }
 
   const { pool, excluded, people } = await findPeopleForRole(role);
-  const ranked = people
-    .map(({ candidate, applications, similarity }) => ({
-      candidate,
-      ...scoreCandidate({ candidate, applications, role, sem: semanticScore(similarity) }),
-    }))
-    .sort((a, b) => b.fit - a.fit || (String(a.candidate._id) < String(b.candidate._id) ? -1 : 1));
+  const score = ({ candidate, applications, similarity }, evidence) => ({
+    candidate,
+    ...scoreCandidate({ candidate, applications, role, sem: semanticScore(similarity), evidence }),
+  });
+  const firstLook = people.map((person) => ({ person, ...score(person) })).sort(byFit);
 
-  console.log(`${role.title}: ${pool} people in the pool, ${ranked.length} scored. The best ${SHOW}:`);
+  const best = firstLook.slice(0, READ_BY_AI);
+  console.log(`${role.title}: ${pool} people in the pool, ${people.length} scored. AI reads the best ${best.length} now.`);
+  const { evidence, aiCalls } = await readWithPatience(role, best.map(({ candidate }) => candidate));
+  const ranked = best
+    .map(({ person, candidate, fit }) => ({ before: fit, ...score(person, evidence.get(String(candidate._id))) }))
+    .sort(byFit);
+
+  console.log(`AI calls: ${aiCalls}. The best ${SHOW}:`);
   console.table(
-    ranked.slice(0, SHOW).map(({ candidate, fit, confidence, blockerCheck, scores }) => ({
+    ranked.slice(0, SHOW).map(({ candidate, before, fit, confidence, blockerCheck, scores }) => ({
       name: candidate.name,
       title: candidate.currentTitle,
+      "before AI": before,
       fit,
       confidence,
       "old reason": blockerCheck.status,
@@ -42,6 +69,18 @@ try {
       past: scores.past?.toFixed(2) ?? "none",
     })),
   );
+
+  if (ranked.length) {
+    const labels = new Map(role.requirements.map(({ id, label }) => [id, label]));
+    console.log(`The proof for ${ranked[0].candidate.name}:`);
+    console.table(
+      ranked[0].evidence.map(({ requirementId, verdict, quote }) => ({
+        requirement: labels.get(requirementId),
+        verdict,
+        quote: quote.slice(0, 80),
+      })),
+    );
+  }
   console.log("Left out:");
   console.table(Object.entries(excluded).map(([reason, count]) => ({ reason: EXCLUDED_REASONS[reason], count })));
 } catch (err) {

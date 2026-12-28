@@ -48,8 +48,13 @@ async def test_returns_the_answer_as_the_schema(monkeypatch):
 
 
 async def test_a_failed_call_raises_instead_of_looking_like_an_answer(monkeypatch):
-    gemini_does(monkeypatch, fail_with("The model is overloaded", 503))
+    gemini_does(monkeypatch, fail_with("500 INTERNAL", 500))
     assert await error_code() == "AI_FAILED"
+
+
+async def test_a_busy_model_is_worth_trying_again(monkeypatch):
+    gemini_does(monkeypatch, fail_with("This model is currently experiencing high demand.", 503))
+    assert await error_code() == "AI_BUSY"
 
 
 async def test_a_reached_limit_has_its_own_code(monkeypatch):
