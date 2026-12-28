@@ -8,6 +8,7 @@ import { fuseRankings } from "../src/matching/fusion.js";
 import { latestApplication, pastScore } from "../src/matching/pastSignal.js";
 import { matchRequirements, requirementScore } from "../src/matching/requirements.js";
 import { scoreCandidate } from "../src/matching/scoreCandidate.js";
+import { cosineSimilarity, semanticScore } from "../src/matching/semantic.js";
 import { buildCandidates, REFERENCE_DATE } from "../src/seed/buildCandidates.js";
 
 const NOW = new Date("2026-12-27T00:00:00Z");
@@ -99,6 +100,20 @@ describe("experience", () => {
   test("never goes below 0, and no range means no problem", () => {
     expect(experienceScore(1, { minYears: 10 })).toBe(0);
     expect(experienceScore(null, {})).toBe(1);
+  });
+});
+
+describe("similar meaning", () => {
+  test("the same direction is 1, and nothing in common is 0", () => {
+    expect(cosineSimilarity([0.6, 0.8], [0.6, 0.8])).toBeCloseTo(1);
+    expect(cosineSimilarity([1, 0], [0, 1])).toBe(0);
+  });
+
+  test("the score stretches the useful part from 0 to 1", () => {
+    expect(semanticScore(0.6, 0.5, 0.7)).toBeCloseTo(0.5);
+    expect(semanticScore(0.4, 0.5, 0.7)).toBe(0);
+    expect(semanticScore(0.9, 0.5, 0.7)).toBe(1);
+    expect(semanticScore(null)).toBe(0.5);
   });
 });
 

@@ -15,6 +15,7 @@ const schema = z.object({
   INTERNAL_API_KEY: z
     .string({ error: "is missing. It should be the same long text as in ai/.env" })
     .min(32, "must be at least 32 characters long"),
+  COOLDOWN_DAYS: z.coerce.number().int().min(0).default(90), // days before we may contact someone again
 });
 
 const result = schema.safeParse(process.env);

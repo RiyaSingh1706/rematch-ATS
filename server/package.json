@@ -13,7 +13,9 @@
     "seed": "node src/seed/seedCandidates.js",
     "test": "vitest run",
     "create-indexes": "node src/scripts/createIndexes.js",
-    "search": "node src/scripts/searchCandidates.js"
+    "search": "node src/scripts/searchCandidates.js",
+    "calibrate": "node src/scripts/calibrate.js",
+    "try-match": "node src/scripts/tryMatch.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
