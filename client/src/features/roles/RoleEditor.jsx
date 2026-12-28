@@ -33,9 +33,11 @@ export function RoleEditor({ role }) {
     setForm(toForm(result));
   }
 
-  function handleSaved(result) {
+  function handleSaved(result, isPublished) {
     show(result);
-    if (!role?._id) navigate(`/roles/${result._id}`, { replace: true });
+    // Publishing starts a match, so go and watch it.
+    if (isPublished) navigate(`/roles/${result._id}/matches`, { replace: !role?._id });
+    else if (!role?._id) navigate(`/roles/${result._id}`, { replace: true });
   }
 
   function handleSubmit(event) {
@@ -45,7 +47,7 @@ export function RoleEditor({ role }) {
     remove.reset();
     save.mutate(
       { id: saved?._id, changes: toRoleChanges(form), publish },
-      { onSuccess: handleSaved, onError: (failure) => failure.savedRole && show(failure.savedRole) },
+      { onSuccess: (result) => handleSaved(result, publish), onError: (failure) => failure.savedRole && show(failure.savedRole) },
     );
   }
 

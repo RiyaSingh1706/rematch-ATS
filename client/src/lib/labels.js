@@ -52,3 +52,32 @@ export const ROLE_STATUSES = {
   open: "Open",
   closed: "Closed",
 };
+
+export const BLOCKER_CHECKS = {
+  resolved: "No longer a problem",
+  uncertain: "Not sure",
+  still_applies: "Still a problem",
+};
+
+export const CONFIDENCE = {
+  high: "Very sure",
+  medium: "Fairly sure",
+  low: "Not very sure",
+};
+
+export const VERDICTS = {
+  met: "yes",
+  adjacent: "partly",
+  not_evidenced: "not found",
+};
+
+export const EXCLUDED_REASONS = {
+  do_not_contact: "Asked us not to contact them",
+  consent_withdrawn: "Took back their consent",
+  consent_expired: "Consent has expired",
+  recently_contacted: "Contacted recently",
+  conduct: "Conduct concern on record",
+  already_hired: "Already hired",
+  in_process: "In another hiring process now",
+  same_role: "Already applied to this role",
+};

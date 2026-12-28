@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { BackLink } from "../components/BackLink.jsx";
 import { Badge } from "../components/Badge.jsx";
+import { buttonStyles } from "../components/buttonStyles.js";
 import { ErrorState, Skeleton } from "../components/States.jsx";
 import { PasteStep } from "../features/roles/PasteStep.jsx";
 import { useParseRole, useRole } from "../features/roles/queries.js";
@@ -46,6 +47,11 @@ export function RolePage() {
       <>
         <Header title={data.title}>
           <Badge tone={data.status === "open" ? "accent" : "neutral"}>{ROLE_STATUSES[data.status]}</Badge>
+          {data.status !== "draft" && (
+            <Link to={`/roles/${data._id}/matches`} className={`${buttonStyles()} ml-auto`}>
+              See matches
+            </Link>
+          )}
         </Header>
         <RoleEditor key={data._id} role={data} />
       </>

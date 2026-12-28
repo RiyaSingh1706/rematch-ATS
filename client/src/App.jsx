@@ -5,6 +5,7 @@ import { CandidatePage } from "./pages/CandidatePage.jsx";
 import { CandidatesPage } from "./pages/CandidatesPage.jsx";
 import { ImportPage } from "./pages/ImportPage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
+import { MatchesPage } from "./pages/MatchesPage.jsx";
 import { NotFoundPage } from "./pages/NotFoundPage.jsx";
 import { ResumesPage } from "./pages/ResumesPage.jsx";
 import { ReviewPage } from "./pages/ReviewPage.jsx";
@@ -26,6 +27,7 @@ export function App() {
           <Route path="roles" element={<RolesPage />} />
           <Route path="roles/new" element={<NewRolePage />} />
           <Route path="roles/:id" element={<RolePage />} />
+          <Route path="roles/:id/matches" element={<MatchesPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>
