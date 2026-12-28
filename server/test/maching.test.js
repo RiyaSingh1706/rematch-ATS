@@ -120,8 +120,11 @@ describe("similar meaning", () => {
 describe("past applications", () => {
   test("combines the stage and the rating", () => {
     expect(pastScore({ stageReached: "final", rating: 4.2 })).toBeCloseTo(0.825);
-    expect(pastScore({ stageReached: "screen", rating: null })).toBe(0.4);
-    expect(pastScore(null)).toBe(0.2);
+  });
+
+  test("says nothing about people we never interviewed", () => {
+    expect(pastScore({ stageReached: "screen", rating: null })).toBeNull();
+    expect(pastScore(null)).toBeNull();
   });
 
   test("the most recent application counts", () => {
@@ -238,6 +241,13 @@ describe("final score", () => {
     expect(calculateFit(weak, "resolved")).toBe(59);
     expect(calculateFit({ ...weak, must: 0.5 }, "resolved")).toBe(80);
   });
+});
+
+test("without an interview, the other parts share the weight of history", () => {
+  const scores = { must: 0.9, nice: 0.5, exp: 1, sem: 0.7, past: null };
+  // (0.36 + 0.05 + 0.15 + 0.07) / 0.75 = 0.84
+  expect(calculateFit(scores, "resolved")).toBe(84);
+  expect(calculateFit({ ...scores, past: 0 }, "resolved")).toBe(63);
 });
 
 describe("the whole engine on the seed candidates", () => {

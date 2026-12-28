@@ -4,11 +4,16 @@ const BLOCKER_FACTORS = { resolved: 1, uncertain: 0.9, still_applies: 0.6 };
 const MIN_MUST_SCORE = 0.5;
 const CAP_WITHOUT_MUSTS = 59;
 
-/** The final score, from 0 to 100. Every part is a number from 0 to 1, and the weights add up to 1. */
+/**
+ * The final score, from 0 to 100. Every part is a number from 0 to 1.
+ * A part that is null is left out, and the other parts share its weight.
+ */
 export function calculateFit(scores, blockerStatus, weights = DEFAULT_WEIGHTS) {
-  const parts = Object.keys(DEFAULT_WEIGHTS);
+  const parts = Object.keys(DEFAULT_WEIGHTS).filter((part) => scores[part] != null);
+  const totalWeight = parts.reduce((total, part) => total + weights[part], 0);
   const sum = parts.reduce((total, part) => total + weights[part] * scores[part], 0);
-  const fit = 100 * sum * BLOCKER_FACTORS[blockerStatus];
+  const average = totalWeight ? sum / totalWeight : 0;
+  const fit = 100 * average * BLOCKER_FACTORS[blockerStatus];
   const capped = scores.must < MIN_MUST_SCORE ? Math.min(fit, CAP_WITHOUT_MUSTS) : fit;
   // Computers store 0.1 + 0.2 as 0.30000000000000004. toFixed removes that, so 74.5 always becomes 75.
   return Math.round(Number(capped.toFixed(6)));

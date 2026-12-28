@@ -5,10 +5,12 @@ export function latestApplication(applications) {
   return applications.reduce((latest, one) => (!latest || one.appliedAt > latest.appliedAt ? one : latest), null);
 }
 
-/** How far the person got last time and how interviewers rated them, from 0 to 1. */
+/**
+ * How far the person got last time and how interviewers rated them, from 0 to 1.
+ * Returns null when nobody interviewed them, because that says nothing about the person.
+ * Interviewers can be unfair, so treat this as a hint and not as the truth.
+ */
 export function pastScore(application) {
-  // Someone whose resume we have but who never applied counts like a new applicant.
-  const stage = STAGE_SCORES[application?.stageReached ?? "applied"];
-  if (application?.rating == null) return stage;
-  return 0.5 * stage + (0.5 * (application.rating - 1)) / 4;
+  if (application?.rating == null) return null;
+  return 0.5 * STAGE_SCORES[application.stageReached] + (0.5 * (application.rating - 1)) / 4;
 }

@@ -39,7 +39,7 @@ try {
       nice: scores.nice.toFixed(2),
       exp: scores.exp.toFixed(2),
       sem: scores.sem.toFixed(2),
-      past: scores.past.toFixed(2),
+      past: scores.past?.toFixed(2) ?? "none",
     })),
   );
   console.log("Left out:");
