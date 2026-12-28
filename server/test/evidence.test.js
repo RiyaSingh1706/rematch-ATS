@@ -63,6 +63,8 @@ describe("checking what AI said", () => {
   test("AI can lower a skill that only looked good by its name", () => {
     const [lower] = check({ requirementId: "a", verdict: "adjacent", quote: "Skills: React" });
     expect(lower).toMatchObject({ verdict: "adjacent", verified: true });
+    const [, designers] = check({ requirementId: "b", verdict: "adjacent", quote: "Skills: React" });
+    expect(designers).toMatchObject({ verdict: "not_evidenced", quote: "" }); // the list says nothing about designers
     const [none] = check({ requirementId: "a", verdict: "not_evidenced", quote: "" });
     expect(none).toMatchObject({ verdict: "not_evidenced", quote: "", verified: false });
   });

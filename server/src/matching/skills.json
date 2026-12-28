@@ -208,7 +208,9 @@
     "amplitude": []
   },
   "ways of working": {
-    "agile": ["scrum", "kanban", "agile methodologies", "agile/scrum"],
+    "agile": ["scrum", "kanban", "agile methodologies", "agile/scrum"]
+  },
+  "working with stakeholders": {
     "stakeholder management": ["stakeholder communication", "stakeholder engagement"]
   },
   "api products": {

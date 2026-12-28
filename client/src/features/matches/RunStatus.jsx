@@ -8,7 +8,10 @@ const STEPS = {
 
 function describe({ status, step, error }) {
   if (status === "queued" && step !== "waiting") return "Waiting to start.";
-  if (step === "waiting") return `${error?.message ?? "Something did not work."} We try again by ourselves in a minute or two.`;
+  if (step === "waiting") {
+    const problem = error?.code === "AI_BUSY" ? "AI is busy right now." : (error?.message ?? "Something did not work.");
+    return `${problem} You can wait here. We try again by ourselves in a minute or two.`;
+  }
   return STEPS[step] ?? "Starting.";
 }
 
