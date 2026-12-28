@@ -1,6 +1,7 @@
 import { AppError } from "../middleware/errors.js";
 import { Role } from "../models/Role.js";
 import { readJobDescription } from "./aiClient.js";
+import { startMatchRun } from "./matchRunService.js";
 import { buildRoleDraft, cleanRequirements } from "./roleDraft.js";
 import { getRoleWarnings } from "./roleWarnings.js";
 
@@ -57,11 +58,13 @@ export async function updateRole(id, { requirements, ...changes }) {
 const needsRequirement = () =>
   new AppError(409, "NO_REQUIREMENTS", "Add at least one requirement, so there is something to match people on.");
 
+/** Opens the role and starts looking for people right away. */
 export async function publishRole(id) {
   const role = await findRole(id);
   if (!role.requirements.length) throw needsRequirement();
   if (role.status !== "open") role.set({ status: "open", openedAt: new Date() });
   await role.save();
+  await startMatchRun(id);
   return withWarnings(role);
 }
 

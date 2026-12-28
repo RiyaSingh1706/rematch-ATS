@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { REQUIREMENT_KINDS, ROLE_STATUSES, WORK_MODES } from "../models/constants.js";
 import { isObjectId } from "../services/candidateService.js";
+import { getLatestRun, startMatchRun } from "../services/matchRunService.js";
 import {
   closeRole, createRole, deleteDraft, getRole, listRoles, parseRole, publishRole, updateRole,
 } from "../services/roleService.js";
@@ -94,4 +95,13 @@ rolesRouter.post("/:id/publish", async (req, res) => {
 
 rolesRouter.post("/:id/close", async (req, res) => {
   res.json(await closeRole(idSchema.parse(req.params).id));
+});
+
+rolesRouter.post("/:id/match-runs", async (req, res) => {
+  res.status(202).json(await startMatchRun(idSchema.parse(req.params).id));
+});
+
+// "run" is null when nobody has looked for people yet.
+rolesRouter.get("/:id/match-runs/latest", async (req, res) => {
+  res.json({ run: await getLatestRun(idSchema.parse(req.params).id) });
 });

@@ -2,21 +2,18 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { AppError } from "../middleware/errors.js";
 import { BackgroundJob } from "../models/BackgroundJob.js";
 import { readResume } from "./readResume.js";
+import { MAX_ATTEMPTS, waitBeforeRetry, willRetry } from "./retries.js";
+import { noteMatchProblem, runMatch } from "./runMatch.js";
 import { suggestBlocker } from "./suggestBlocker.js";
 
-const HANDLERS = { read_resume: readResume, suggest_blocker: suggestBlocker };
+const HANDLERS = { read_resume: readResume, suggest_blocker: suggestBlocker, run_match: runMatch };
+// Called when a job did not work, for jobs that keep their own status.
+const ON_PROBLEM = { run_match: noteMatchProblem };
 
 const SECOND = 1000;
 const POLL_EVERY = 2 * SECOND;
-const MAX_ATTEMPTS = 5;
 // A job that has been running for longer than this belonged to a server that stopped.
 const LOCK_LASTS = 120 * SECOND;
-
-// Waits 15 seconds, then 30, 60 and 120. A reached limit needs at least a minute to clear.
-function waitBeforeRetry(code, attempts) {
-  const wait = 15 * SECOND * 2 ** (attempts - 1);
-  return code === "AI_BUSY" ? Math.max(wait, 60 * SECOND) : wait;
-}
 
 // Finding and locking happen in one step, so two workers can never take the same job.
 function takeNextJob() {
@@ -48,10 +45,10 @@ async function handleFailure(job, err) {
     code: isKnown ? err.code : "INTERNAL_ERROR",
     message: isKnown ? err.message : "Something went wrong while doing this.",
   };
-  // AI errors say if trying again can help. Our own errors will not change, and unknown ones might.
-  const canRetry = err.canRetry ?? !isKnown;
+  const isTryingAgain = willRetry(err, job.attempts);
+  await ON_PROBLEM[job.type]?.(job, error, isTryingAgain);
 
-  if (canRetry && job.attempts < MAX_ATTEMPTS) {
+  if (isTryingAgain) {
     const runAfter = new Date(Date.now() + waitBeforeRetry(err.code, job.attempts));
     await saveJob(job, { status: "queued", runAfter, error, $unset: { lockedAt: 1 } });
   } else {

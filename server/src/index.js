@@ -6,6 +6,8 @@ import { startWorker } from "./jobs/worker.js";
 import { Application } from "./models/Application.js";
 import { BackgroundJob } from "./models/BackgroundJob.js";
 import { Candidate } from "./models/Candidate.js";
+import { Match } from "./models/Match.js";
+import { MatchRun } from "./models/MatchRun.js";
 import { Role } from "./models/Role.js";
 import { User } from "./models/User.js";
 
@@ -19,8 +21,10 @@ try {
 
 try {
   // Creates the collections and waits until their indexes are ready.
-  await Promise.all([Candidate.init(), Application.init(), User.init(), BackgroundJob.init(), Role.init()]);
-  console.log("Models ready: candidates, applications, users, jobs, roles");
+  await Promise.all(
+    [Candidate, Application, User, BackgroundJob, Role, MatchRun, Match].map((model) => model.init()),
+  );
+  console.log("Models ready: candidates, applications, users, jobs, roles, matches");
 } catch (err) {
   console.error(`Could not prepare the models: ${err.message}`);
   process.exit(1);
