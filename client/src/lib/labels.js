@@ -81,3 +81,18 @@ export const EXCLUDED_REASONS = {
   in_process: "In another hiring process now",
   same_role: "Already applied to this role",
 };
+
+export const DECISIONS = {
+  new: "Not decided",
+  shortlisted: "Shortlisted",
+  dismissed: "Dismissed",
+};
+
+export const DISMISS_REASONS = {
+  wrong_skills: "Wrong skills",
+  too_senior: "Too senior",
+  too_junior: "Too junior",
+  location: "Location",
+  in_contact: "Already in contact",
+  other: "Something else",
+};

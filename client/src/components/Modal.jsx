@@ -1,10 +1,20 @@
-import { useEffect, useRef } from "react";
+import { X } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
+import { IconButton } from "./IconButton.jsx";
+
+const SIZES = {
+  small: "m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl p-5",
+  wide: "m-auto w-[min(64rem,calc(100vw-2rem))] rounded-xl p-5",
+  // A panel on the right side that is as tall as the window.
+  side: "mr-0 ml-auto h-dvh max-h-none w-[min(76rem,100vw)] max-w-none p-5 md:px-6",
+};
 
 // Uses the browser's own <dialog>, which handles focus, the Esc key and the dark backdrop.
-export function Modal({ title, onClose, children }) {
+export function Modal({ title, onClose, size = "small", children }) {
   const dialog = useRef(null);
 
-  useEffect(() => {
+  // A layout effect closes the dialog before it leaves the page, so the browser can give the focus back.
+  useLayoutEffect(() => {
     const element = dialog.current;
     element.showModal();
     return () => element.close();
@@ -18,9 +28,14 @@ export function Modal({ title, onClose, children }) {
         event.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-5 text-ink shadow-xl backdrop:bg-black/40"
+      className={`border border-line bg-surface text-ink shadow-xl backdrop:bg-black/40 ${SIZES[size]}`}
     >
-      <h2 className="text-base font-semibold">{title}</h2>
+      <div className="flex items-start justify-between gap-4">
+        <h2 className="text-base font-semibold">{title}</h2>
+        {size !== "small" && (
+          <IconButton label="Close" icon={X} onClick={onClose} className="-mt-1 shrink-0 text-muted hover:bg-hover hover:text-ink" />
+        )}
+      </div>
       {children}
     </dialog>
   );

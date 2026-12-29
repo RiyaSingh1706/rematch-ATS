@@ -3,6 +3,7 @@ import { api } from "../../lib/api.js";
 
 const CHECK_EVERY = 2000;
 const latestRunKey = (roleId) => ["roles", "latest-run", roleId];
+const feedbackKey = (roleId) => ["roles", "feedback", roleId];
 
 export const isUnfinished = (run) => ["queued", "running"].includes(run?.status);
 
@@ -31,5 +32,45 @@ export function useStartRun(roleId) {
   return useMutation({
     mutationFn: () => api(`/roles/${roleId}/match-runs`, { method: "POST" }),
     onSuccess: (run) => queryClient.setQueryData(latestRunKey(roleId), run),
+  });
+}
+
+/** Shortlists or dismisses one or more people, or takes it back with the decision "new". */
+export function useDecide(run) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ ids, ...choice }) =>
+      ids.length === 1
+        ? api(`/matches/${ids[0]}`, { method: "PATCH", body: choice })
+        : api("/matches", { method: "PATCH", body: { ids, ...choice } }),
+    onSuccess: (_, { ids, decision, dismissReason }) => {
+      const change = (match) => (ids.includes(match._id) ? { ...match, decision, dismissReason } : match);
+      queryClient.setQueriesData(
+        { queryKey: ["matches", run._id] },
+        (data) => data && { ...data, items: data.items.map(change) },
+      );
+      return queryClient.invalidateQueries({ queryKey: feedbackKey(run.roleId) });
+    },
+  });
+}
+
+/** Saves the weights. The answer has the new weights, and the browser already knows the new order. */
+export function useSaveWeights(roleId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (weights) => api(`/roles/${roleId}/weights`, { method: "PATCH", body: { weights } }),
+    onSuccess: ({ run }) => {
+      if (run) queryClient.setQueryData(latestRunKey(roleId), run);
+      return queryClient.invalidateQueries({ queryKey: feedbackKey(roleId) });
+    },
+  });
+}
+
+/** Why people were dismissed for this role, and one change that could help. */
+export function useFeedback(run) {
+  return useQuery({
+    queryKey: [...feedbackKey(run.roleId), run._id],
+    queryFn: ({ signal }) => api(`/roles/${run.roleId}/feedback`, { signal }),
+    staleTime: 0, // the role can change on another page
   });
 }

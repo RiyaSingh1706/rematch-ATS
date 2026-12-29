@@ -3,40 +3,10 @@ import { useParams } from "react-router";
 import { BackLink } from "../components/BackLink.jsx";
 import { Button } from "../components/Button.jsx";
 import { EmptyState, ErrorState, Skeleton } from "../components/States.jsx";
-import { ExcludedPanel } from "../features/matches/ExcludedPanel.jsx";
-import { MatchList } from "../features/matches/MatchList.jsx";
-import { isUnfinished, useLatestRun, useMatches, useStartRun } from "../features/matches/queries.js";
+import { MatchResults } from "../features/matches/MatchResults.jsx";
+import { isUnfinished, useLatestRun, useStartRun } from "../features/matches/queries.js";
 import { RunStatus } from "../features/matches/RunStatus.jsx";
 import { useRole } from "../features/roles/queries.js";
-
-function Results({ run }) {
-  const { data, error, refetch } = useMatches(run);
-  if (!run.stats?.pool) return null; // still searching, or it stopped before it found anyone
-  if (error) return <ErrorState title="The people could not be loaded" error={error} onRetry={() => refetch()} />;
-  if (!data) return <Skeleton className="h-96 rounded-xl" />;
-
-  const read = data.items.filter(({ readByAi }) => readByAi);
-  const others = data.items.filter(({ readByAi }) => !readByAi);
-  return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <div className="grid gap-6">
-        {data.total === 0 && (
-          <div className="rounded-xl border border-line bg-surface">
-            <EmptyState title="Nobody to show" message="Everyone in the pool was left out. The list next to this says why." />
-          </div>
-        )}
-        <MatchList title="Best matches" message="AI read these resumes and showed proof." matches={read} run={run} />
-        <MatchList
-          title={read.length ? "Other people" : "First ranking"}
-          message="Compared by skill names only. AI has not read these resumes for this role."
-          matches={others}
-          run={run}
-        />
-      </div>
-      <ExcludedPanel run={run} />
-    </div>
-  );
-}
 
 function StartButton({ start, isBusy, isAgain }) {
   const Icon = isAgain ? RefreshCw : Search;
@@ -80,7 +50,7 @@ export function MatchesPage() {
             This role has changed since this ranking. Run it again to use the new version.
           </p>
         )}
-        <Results run={run} />
+        <MatchResults run={run} />
       </div>
     );
   }
