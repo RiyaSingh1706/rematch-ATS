@@ -26,3 +26,7 @@ export const WORK_MODES = ["onsite", "hybrid", "remote"];
 export const ROLE_STATUSES = ["draft", "open", "closed"];
 
 export const REQUIREMENT_KINDS = ["must", "nice"];
+
+export const DECISIONS = ["new", "shortlisted", "dismissed"];
+
+export const DISMISS_REASONS = ["wrong_skills", "too_senior", "too_junior", "location", "in_contact", "other"];

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DECISIONS, DISMISS_REASONS } from "./constants.js";
 
 const { Schema } = mongoose;
 
@@ -32,13 +33,14 @@ const matchSchema = new Schema(
         verified: Boolean,
       },
     ],
-    decision: { type: String, enum: ["new", "shortlisted", "dismissed"], default: "new" },
-    dismissReason: String,
+    decision: { type: String, enum: DECISIONS, default: "new" },
+    dismissReason: { type: String, enum: DISMISS_REASONS }, // only for dismissed people
   },
   { timestamps: true },
 );
 
 matchSchema.index({ runId: 1, candidateId: 1 }, { unique: true });
 matchSchema.index({ runId: 1, rank: 1 });
+matchSchema.index({ roleId: 1, createdAt: 1 });
 
 export const Match = mongoose.model("Match", matchSchema);

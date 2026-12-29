@@ -6,6 +6,7 @@ import { getLatestRun, startMatchRun } from "../services/matchRunService.js";
 import {
   closeRole, createRole, deleteDraft, getRole, listRoles, parseRole, publishRole, updateRole,
 } from "../services/roleService.js";
+import { getFeedback, saveWeights } from "../services/tuningService.js";
 
 const idSchema = z.object({ id: z.string().refine(isObjectId, "is not a valid id") });
 
@@ -61,6 +62,15 @@ const checkOrder = (schema) =>
 const createSchema = checkOrder(fields);
 const updateSchema = checkOrder(fields.partial());
 
+const share = z.number().min(0).max(1);
+const weightsSchema = z.strictObject({
+  weights: z
+    .strictObject({ must: share, nice: share, exp: share, sem: share, past: share })
+    .refine((weights) => Math.abs(Object.values(weights).reduce((sum, value) => sum + value, 0) - 1) < 0.001, {
+      message: "should add up to 1",
+    }),
+});
+
 export const rolesRouter = Router();
 
 rolesRouter.get("/", async (req, res) => {
@@ -104,4 +114,14 @@ rolesRouter.post("/:id/match-runs", async (req, res) => {
 // "run" is null when nobody has looked for people yet.
 rolesRouter.get("/:id/match-runs/latest", async (req, res) => {
   res.json({ run: await getLatestRun(idSchema.parse(req.params).id) });
+});
+
+// Puts the people of the latest run in a new order. It uses the saved scores, so AI is not needed.
+rolesRouter.patch("/:id/weights", async (req, res) => {
+  const { id } = idSchema.parse(req.params);
+  res.json(await saveWeights(id, weightsSchema.parse(req.body).weights));
+});
+
+rolesRouter.get("/:id/feedback", async (req, res) => {
+  res.json(await getFeedback(idSchema.parse(req.params).id));
 });

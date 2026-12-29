@@ -22,15 +22,34 @@ function scorePerson({ candidate, applications, similarity }, role, evidence) {
   };
 }
 
+// What the recruiter decided in earlier runs, so running a match again does not lose the shortlist.
+async function findEarlierDecisions({ _id, roleId }) {
+  const earlier = await Match.find({ roleId, runId: { $ne: _id } }, "candidateId decision dismissReason")
+    .sort({ createdAt: 1 })
+    .lean();
+  // Going from old to new, so the latest decision about a person is the one that stays.
+  return new Map(
+    earlier.map(({ candidateId, decision, dismissReason }) => [
+      String(candidateId),
+      { decision, ...(dismissReason && { dismissReason }) },
+    ]),
+  );
+}
+
 // The unique key is the run and the person, so trying again replaces a result and never adds a second one.
+// A decision is only filled in for a new result, so a choice made while AI is still reading stays.
 async function saveMatches(run, scored) {
   const ranked = rankPeople(scored);
+  const decisions = await findEarlierDecisions(run);
   await Match.deleteMany({ runId: run._id, candidateId: { $nin: ranked.map(({ candidateId }) => candidateId) } });
   await Match.bulkWrite(
     ranked.map(({ candidateId, ...result }) => ({
       updateOne: {
         filter: { runId: run._id, candidateId },
-        update: { $set: { roleId: run.roleId, ...result } },
+        update: {
+          $set: { roleId: run.roleId, ...result },
+          $setOnInsert: decisions.get(candidateId) ?? { decision: "new" },
+        },
         upsert: true,
       },
     })),
