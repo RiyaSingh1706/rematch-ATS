@@ -5,8 +5,8 @@ import { IconButton } from "./IconButton.jsx";
 const SIZES = {
   small: "m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl p-5",
   wide: "m-auto w-[min(64rem,calc(100vw-2rem))] rounded-xl p-5",
-  // A panel on the right side that is as tall as the window.
-  side: "mr-0 ml-auto h-dvh max-h-none w-[min(76rem,100vw)] max-w-none p-5 md:px-6",
+  // Almost as big as the window, for a lot of details.
+  large: "m-auto h-[calc(100dvh-2rem)] max-h-none w-[min(76rem,calc(100vw-2rem))] max-w-none rounded-xl p-5 md:px-6",
 };
 
 // Uses the browser's own <dialog>, which handles focus, the Esc key and the dark backdrop.

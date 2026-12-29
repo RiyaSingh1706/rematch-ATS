@@ -71,7 +71,7 @@ export function MatchDrawer({ match, run, weights, actions, onPrevious, onNext, 
   }
 
   return (
-    <Modal title={candidate.name} size="side" onClose={onClose}>
+    <Modal title={candidate.name} size="large" onClose={onClose}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-muted">{facts.filter(Boolean).join(", ")}</p>
@@ -126,7 +126,7 @@ export function MatchDrawer({ match, run, weights, actions, onPrevious, onNext, 
             Open the full profile
           </Link>
         </div>
-        <div ref={resume} className="min-w-0 lg:sticky lg:top-0">
+        <div ref={resume} className="min-w-0 lg:sticky lg:top-0 lg:[&>section]:max-h-[calc(100dvh-5rem)]">
           <Resume candidate={details} quote={quote} />
         </div>
       </div>
