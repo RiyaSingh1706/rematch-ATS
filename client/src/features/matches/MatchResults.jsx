@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState, ErrorState, Skeleton } from "../../components/States.jsx";
+import { WriteEmailsModal } from "../outreach/WriteEmailsModal.jsx";
 import { CompareModal } from "./CompareModal.jsx";
 import { DismissModal } from "./DismissModal.jsx";
 import { ExcludedPanel } from "./ExcludedPanel.jsx";
@@ -38,6 +39,7 @@ function Ranking({ run, items }) {
   const [selected, setSelected] = useState(new Set());
   const [open, setOpen] = useState(null); // { id, trail }: the person, and the list they were opened from
   const [dismissing, setDismissing] = useState(null);
+  const [writingTo, setWritingTo] = useState(null);
   const [isComparing, setIsComparing] = useState(false);
 
   const saveWeights = useSaveWeights(run.roleId);
@@ -60,6 +62,7 @@ function Ranking({ run, items }) {
     shortlist: (matches) => send(matches, { decision: "shortlisted" }),
     undo: (matches) => send(matches, { decision: "new" }),
     askReason: setDismissing,
+    writeEmails: setWritingTo,
   };
 
   // A person can leave the list after a decision. Then the next one gets the focus, so you can keep going.
@@ -186,6 +189,7 @@ function Ranking({ run, items }) {
       {isComparing && (
         <CompareModal people={selectedPeople} run={run} weights={weights} onClose={() => setIsComparing(false)} />
       )}
+      {writingTo && <WriteEmailsModal matches={writingTo} onClose={() => setWritingTo(null)} />}
       {dismissing && (
         <DismissModal
           matches={dismissing}

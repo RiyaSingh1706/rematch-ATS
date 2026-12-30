@@ -1,15 +1,23 @@
-import { Check, Undo2, X } from "lucide-react";
+import { Check, Mail, Undo2, X } from "lucide-react";
 import { Button } from "../../components/Button.jsx";
 
-/** Shortlist or dismiss someone, or take that back. */
+/** Shortlist or dismiss someone, or take that back. Shortlisted people can get an email. */
 export function DecisionButtons({ match, actions }) {
   const { candidate, decision } = match;
   if (decision !== "new") {
     return (
-      <Button aria-label={`Undo for ${candidate.name}`} disabled={actions.isBusy} onClick={() => actions.undo([match])}>
-        <Undo2 size={14} aria-hidden="true" />
-        Undo
-      </Button>
+      <>
+        {decision === "shortlisted" && (
+          <Button aria-label={`Emails for ${candidate.name}`} onClick={() => actions.writeEmails([match])}>
+            <Mail size={14} aria-hidden="true" />
+            Emails
+          </Button>
+        )}
+        <Button aria-label={`Undo for ${candidate.name}`} disabled={actions.isBusy} onClick={() => actions.undo([match])}>
+          <Undo2 size={14} aria-hidden="true" />
+          Undo
+        </Button>
+      </>
     );
   }
   return (

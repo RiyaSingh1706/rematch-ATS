@@ -96,3 +96,28 @@ export const DISMISS_REASONS = {
   in_contact: "Already in contact",
   other: "Something else",
 };
+
+export const TONES = {
+  warm: "Warm",
+  direct: "Direct",
+  brief: "Brief",
+};
+
+export const EMAIL_STEPS = {
+  1: "First email",
+  2: "Follow-up, day 4",
+  3: "Follow-up, day 10",
+};
+
+export const EMAIL_STATES = {
+  writing: "Being written",
+  checking: "Being checked",
+  stuck: "AI could not finish",
+  needs_fix: "Needs a fix",
+  ready: "Ready to approve",
+  approved: "Approved",
+  scheduled: "Scheduled",
+  sent: "Sent",
+  failed: "Not sent",
+  cancelled: "Cancelled",
+};

@@ -1,4 +1,4 @@
-import { Briefcase, LogOut, PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
+import { Briefcase, LogOut, Mail, PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { FullscreenButton } from "../components/FullscreenButton.jsx";
@@ -11,6 +11,7 @@ import { SidebarHandle } from "./SidebarHandle.jsx";
 const NAV_ITEMS = [
   { to: "/candidates", label: "Candidates", icon: Users },
   { to: "/roles", label: "Roles", icon: Briefcase },
+  { to: "/outreach", label: "Outreach", icon: Mail },
 ];
 
 function Account({ isSmall }) {
