@@ -35,7 +35,7 @@ async function collectFacts(match, user) {
     Candidate.findById(match.candidateId, "name profile.experience profile.skills").lean(),
     // Only these two fields are read, so notes and ratings are not even in memory here.
     match.applicationId && Application.findById(match.applicationId, "jobTitle appliedAt").lean(),
-    Role.findById(match.roleId, "title requirements").lean(),
+    Role.findById(match.roleId, "title location workMode requirements").lean(),
     MatchRun.findById(match.runId, "requirements").lean(),
   ]);
   return buildFacts({

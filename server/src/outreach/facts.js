@@ -3,6 +3,9 @@ import { hasOrdersForAi } from "../services/resumeProfile.js";
 
 const MOST_STRENGTHS = 3;
 const MOST_SKILLS = 5;
+// Anything longer is a whole paragraph, which is no use in a short email.
+const LONGEST_LINE = 400;
+const LONGEST_NEED = 120;
 
 const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -30,7 +33,7 @@ export function pickStrengths({ evidence, readByAi, requirements, candidate }) {
   return evidence
     .filter(({ verdict, verified, source }) => verdict === "met" && verified && source === "resume")
     .map(({ requirementId, quote }) => ({ requirement: byId.get(requirementId), quote }))
-    .filter(({ requirement, quote }) => requirement && isInSource(work, quote) && !hasOrdersForAi(quote))
+    .filter(({ requirement, quote }) => requirement && quote.length <= LONGEST_LINE && isInSource(work, quote) && !hasOrdersForAi(quote))
     .sort(
       (a, b) =>
         (b.requirement.kind === "must") - (a.requirement.kind === "must") || b.requirement.weight - a.requirement.weight,
@@ -46,6 +49,15 @@ export function findSharedSkills({ role, candidate }) {
   const wanted = (role.requirements ?? []).toSorted((a, b) => (b.kind === "must") - (a.kind === "must"));
   const names = wanted.map(({ canonical }) => canonical && byCanonical.get(canonical)).filter(Boolean);
   return [...new Set(names)].slice(0, MOST_SKILLS);
+}
+
+const MODES = { onsite: "on site", hybrid: "hybrid", remote: "remote" };
+
+// What the recruiter can say about the job itself. It comes from the job description that they checked.
+function describeRole({ location, workMode, requirements = [] }) {
+  const place = [location, MODES[workMode]].filter(Boolean).join(", ");
+  const asks = requirements.filter(({ kind, label }) => kind === "must" && label.length <= LONGEST_NEED).slice(0, MOST_SKILLS).map(({ label }) => label);
+  return [place && `The new role is: ${place}.`, asks.length && `The new role asks for: ${asks.join("; ")}.`].filter(Boolean);
 }
 
 // "Backend Engineer (Java and Spring Boot)" sounds strange in an email, so the part in brackets is optional.
@@ -69,6 +81,7 @@ export function buildFacts({ candidate, application, role, match, requirements, 
         }
       : { text: `${companyName} has their resume. They have not applied for a job there.` },
     { text: `${companyName} has a new open role: "${role.title}".`, mention: shortTitle(role.title) },
+    ...describeRole(role).map((text) => ({ text })),
     ...strengths.map(({ need, quote }) => ({
       text: `Their resume says: "${quote}". This fits the new role, which asks for: ${need}.`,
     })),

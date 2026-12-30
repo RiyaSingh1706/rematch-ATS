@@ -96,6 +96,18 @@ test("a project counts as work when AI has read it, but a list of skills never d
   expect(pickStrengths({ evidence, readByAi: false, requirements, candidate })).toEqual([]);
 });
 
+test("the facts describe the job, but not its pay", () => {
+  const role = {
+    title: "Java Engineer", location: "Pune", workMode: "hybrid", compMax: 3400000,
+    requirements: [{ label: "Java in production", kind: "must" }, { label: "Kafka", kind: "nice" }],
+  };
+  const args = { candidate: { name: "Asha Rao" }, role, requirements: [], match: { evidence: [] } };
+  const text = buildFacts({ ...args, recruiterName: "Riya", companyName: "Northlane" }).map((fact) => fact.text).join("\n");
+  expect(text).toContain("Pune, hybrid");
+  expect(text).toContain("asks for: Java in production.");
+  expect(text).not.toMatch(/Kafka|3400000/);
+});
+
 test("skills count as shared only when the resume has them and the role asks for them", () => {
   const candidate = { profile: { skills: [["ReactJS", "react"], ["Java", "java"], ["Excel", "excel"]].map(([name, canonical]) => ({ name, canonical })) } };
   const role = {
