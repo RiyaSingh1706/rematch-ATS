@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { buildFacts, pickStrengths } from "../src/outreach/facts.js";
+import { buildFacts, findSharedSkills, pickStrengths } from "../src/outreach/facts.js";
 import { buildFooter } from "../src/outreach/footer.js";
 import { countWords, findRuleProblems, judgeClaims } from "../src/outreach/rules.js";
 import { messageState } from "../src/outreach/state.js";
@@ -81,6 +81,33 @@ describe("what AI may know", () => {
       { need: "Kafka", quote: "Ran Kafka" },
     ]);
   });
+});
+
+test("a project counts as work when AI has read it, but a list of skills never does", () => {
+  const project = "Built a chat app in Java with Spring Boot";
+  const list = "Languages: Java, Python, C++";
+  const skill = (name, quote) => ({ name, quote });
+  const candidate = { profile: { experience: [], skills: [skill("Java", project), skill("Python", list)] } };
+  const requirements = [{ id: "a", label: "Java", kind: "must", weight: 2 }, { id: "b", label: "Python", kind: "must", weight: 2 }];
+  const evidence = [["a", project], ["b", list]].map(([requirementId, quote]) => ({
+    requirementId, quote, verdict: "met", verified: true, source: "resume",
+  }));
+  expect(pickStrengths({ evidence, readByAi: true, requirements, candidate })).toEqual([{ need: "Java", quote: project }]);
+  expect(pickStrengths({ evidence, readByAi: false, requirements, candidate })).toEqual([]);
+});
+
+test("skills count as shared only when the resume has them and the role asks for them", () => {
+  const candidate = { profile: { skills: [["ReactJS", "react"], ["Java", "java"], ["Excel", "excel"]].map(([name, canonical]) => ({ name, canonical })) } };
+  const role = {
+    requirements: [
+      { canonical: "react", kind: "nice" },
+      { canonical: "java", kind: "must" },
+      { canonical: "docker", kind: "must" },
+      { label: "Works with designers", kind: "must" }, // not about one skill
+    ],
+  };
+  expect(findSharedSkills({ role, candidate })).toEqual(["Java", "ReactJS"]);
+  expect(findSharedSkills({ role, candidate: {} })).toEqual([]);
 });
 
 const facts = [

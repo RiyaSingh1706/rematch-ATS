@@ -14,6 +14,9 @@ INSTRUCTIONS = [
     "Promises are never supported.",
     "These are not claims, so leave them out: greetings, thanks, questions, feelings, opinions such as 'I thought of "
     "you', invitations to talk, saying that no is a fine answer, and saying that this is a follow-up or the last email.",
+    "Saying that the role suits or matches them, their background or their resume is a claim. It is supported by a "
+    "fact that quotes their resume, or by a fact that names skills they share with the role. Without such a fact it "
+    "is not supported.",
     "When you are not sure, set supported to false.",
 ]
 

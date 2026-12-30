@@ -14,18 +14,29 @@ logger = logging.getLogger("uvicorn.error")
 
 
 def build_agent(
-    *, name: str, instructions: list[str], output_schema: type[BaseModel], model: str | None = None
+    *,
+    name: str,
+    instructions: list[str],
+    output_schema: type[BaseModel],
+    model: str | None = None,
+    thinking_level: str | None = None,
 ) -> Agent:
     return Agent(
         name=name,
-        model=Gemini(id=model or settings.llm_model, api_key=settings.gemini_api_key.get_secret_value()),
+        model=Gemini(
+            id=model or settings.llm_model,
+            api_key=settings.gemini_api_key.get_secret_value(),
+            thinking_level=thinking_level,
+        ),
         instructions=instructions,
         output_schema=output_schema,
         telemetry=False,
     )
 
 
-async def run_agent[T: BaseModel](agent: Agent, prompt: str, output_schema: type[T]) -> T:
+async def run_agent[T: BaseModel](
+    agent: Agent, prompt: str, output_schema: type[T], timeout: float | None = None
+) -> T:
     """Run an agent and return its answer, or raise AIServiceError.
 
     Agno does not raise when a model call fails. It returns a run marked as failed, with the
@@ -33,11 +44,12 @@ async def run_agent[T: BaseModel](agent: Agent, prompt: str, output_schema: type
     never be mistaken for an answer.
     """
     require_gemini_key()
+    timeout = timeout or settings.llm_timeout_seconds
 
     try:
-        result = await asyncio.wait_for(agent.arun(prompt), settings.llm_timeout_seconds)
+        result = await asyncio.wait_for(agent.arun(prompt), timeout)
     except TimeoutError:
-        logger.warning("%s: no answer after %s seconds", agent.name, settings.llm_timeout_seconds)
+        logger.warning("%s: no answer after %s seconds", agent.name, timeout)
         raise AIServiceError("AI_TIMEOUT", "The AI took too long to answer. Try again.", 504) from None
     except AgnoError as err:
         raise explain_failure(agent.name, str(err)) from err

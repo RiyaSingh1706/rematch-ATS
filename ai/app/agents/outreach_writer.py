@@ -1,15 +1,27 @@
+import logging
+
 from app.core.agent import build_agent, run_agent
 from app.core.config import settings
+from app.core.errors import AIServiceError
 from app.core.untrusted import UNTRUSTED_RULE, wrap_untrusted
 from app.schemas.outreach import DraftRequest, Drafts
+
+logger = logging.getLogger("uvicorn.error")
+
+# Our server waits 75 seconds for an answer, so two tries have to fit in that.
+SECONDS_FOR_EACH_MODEL = 35
+# These say something about one model at this moment, so another model may still work.
+TRY_ANOTHER_MODEL = {"AI_BUSY", "AI_TIMEOUT", "AI_FAILED"}
 
 INSTRUCTIONS = [
     "You write short emails from a recruiter to someone the company already knows, about a new open role.",
     UNTRUSTED_RULE,
     "The facts are everything you know. Never add anything else: nothing about the company, the team, the pay, "
     "the place or the person. When you have little to say, write a shorter email.",
-    "Every email says honestly how the company knows them, names the new role, gives one clear reason why "
-    "this role could suit them, and makes it easy to say no.",
+    "Every email says honestly how the company knows them, names the new role, and makes it easy to say no.",
+    "Give one clear reason why this role could suit them. Best is a resume line from the facts. Without one, name one "
+    "or two skills that the facts say they share with the role. When the facts have neither, give no reason: do not say that the role suits, fits or matches them, their background or their resume. "
+    "Only say that the role is open, and ask if this kind of work interests them.",
     "Use the exact job titles and the exact company name from the facts. Only a part in brackets in a job title may be "
     "left out. When a resume line is given, retell it in "
     "simple words and keep its meaning and numbers. Do not copy the whole line.",
@@ -35,12 +47,25 @@ TONES = {
 
 
 async def write_outreach(request: DraftRequest) -> Drafts:
-    agent = build_agent(
-        name="outreach-writer",
-        instructions=[*INSTRUCTIONS, TONES[request.tone]],
-        output_schema=Drafts,
-        model=settings.draft_model,
-    )
     facts = "\n".join(f"- {fact.text}" for fact in request.facts)
     steps = ", ".join(str(step) for step in request.steps)
-    return await run_agent(agent, f"Write these steps: {steps}\n\nFacts:\n{wrap_untrusted(facts)}", Drafts)
+    prompt = f"Write these steps: {steps}\n\nFacts:\n{wrap_untrusted(facts)}"
+
+    async def write_with(model: str, thinking_level: str | None = None) -> Drafts:
+        agent = build_agent(
+            name="outreach-writer",
+            instructions=[*INSTRUCTIONS, TONES[request.tone]],
+            output_schema=Drafts,
+            model=model,
+            thinking_level=thinking_level,
+        )
+        return await run_agent(agent, prompt, Drafts, timeout=SECONDS_FOR_EACH_MODEL)
+
+    try:
+        # A short email does not need long thinking, and thinking is the slow part.
+        return await write_with(settings.draft_model, thinking_level="low")
+    except AIServiceError as err:
+        if err.code not in TRY_ANOTHER_MODEL or settings.draft_model == settings.llm_model:
+            raise
+        logger.warning("outreach-writer: %s did not answer, so %s writes it", settings.draft_model, settings.llm_model)
+        return await write_with(settings.llm_model)
