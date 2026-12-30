@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
-export const JOB_TYPES = ["read_resume", "suggest_blocker", "run_match"];
+export const JOB_TYPES = ["read_resume", "suggest_blocker", "run_match", "write_outreach", "check_outreach"];
 export const JOB_STATUSES = ["queued", "running", "done", "failed"];
 
 const KEEP_FINISHED_DAYS = 30;

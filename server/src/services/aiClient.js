@@ -87,6 +87,21 @@ const evidenceAnswer = z.object({
   ),
 });
 
+const draftAnswer = z.object({
+  messages: z.array(
+    z.object({ step: z.number().int(), subject: z.string().trim().min(1), body: z.string().trim().min(1) }),
+  ),
+});
+
+const claimAnswer = z.object({
+  messages: z.array(
+    z.object({
+      step: z.number().int(),
+      claims: z.array(z.object({ claim: z.string(), fact_id: text, supported: z.boolean() })),
+    }),
+  ),
+});
+
 const embeddingAnswer = z.object({ embeddings: z.array(z.array(z.number()).length(EMBEDDING_SIZE)) });
 
 async function call(path, body, schema) {
@@ -121,6 +136,24 @@ export const readJobDescription = (jobText) => call("/extract/job", { text: jobT
 
 /** Asks which requirements each person can prove. At most 5 people in one call. */
 export const judgeEvidence = (question) => call("/evidence", question, evidenceAnswer);
+
+// A message that AI left out would look like a message without problems, so that counts as a bad answer.
+function requireEveryStep({ messages }, steps) {
+  const byStep = new Map(messages.map((message) => [message.step, message]));
+  if (steps.some((step) => !byStep.has(step))) throw new AiError("AI_BAD_ANSWER", "The AI left out one of the emails.");
+  return byStep;
+}
+
+/** Writes emails from the facts and nothing else. Returns a Map from step to { subject, body }. */
+export async function draftOutreach({ facts, tone, steps }) {
+  return requireEveryStep(await call("/outreach/draft", { facts, tone, steps }, draftAnswer), steps);
+}
+
+/** Lists what each email claims. Returns a Map from step to { claims }. */
+export async function checkOutreach({ facts, messages }) {
+  const answer = await call("/outreach/check", { facts, messages }, claimAnswer);
+  return requireEveryStep(answer, messages.map(({ step }) => step));
+}
 
 /** mode is "document" for the people we search, and "query" for what we are looking for. */
 export async function embedTexts(texts, mode) {

@@ -5,10 +5,21 @@ import { readResume } from "./readResume.js";
 import { MAX_ATTEMPTS, waitBeforeRetry, willRetry } from "./retries.js";
 import { noteMatchProblem, runMatch } from "./runMatch.js";
 import { suggestBlocker } from "./suggestBlocker.js";
+import { checkMessages, noteOutreachProblem, writeMessages } from "./writeOutreach.js";
 
-const HANDLERS = { read_resume: readResume, suggest_blocker: suggestBlocker, run_match: runMatch };
+const HANDLERS = {
+  read_resume: readResume,
+  suggest_blocker: suggestBlocker,
+  run_match: runMatch,
+  write_outreach: writeMessages,
+  check_outreach: checkMessages,
+};
 // Called when a job did not work, for jobs that keep their own status.
-const ON_PROBLEM = { run_match: noteMatchProblem };
+const ON_PROBLEM = {
+  run_match: noteMatchProblem,
+  write_outreach: noteOutreachProblem,
+  check_outreach: noteOutreachProblem,
+};
 
 const SECOND = 1000;
 const POLL_EVERY = 2 * SECOND;

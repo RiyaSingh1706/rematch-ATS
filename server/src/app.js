@@ -9,6 +9,7 @@ import { requireAuth } from "./middleware/requireAuth.js";
 import { applicationsRouter } from "./routes/applications.js";
 import { authRouter } from "./routes/auth.js";
 import { candidatesRouter } from "./routes/candidates.js";
+import { outreachRouter } from "./routes/emails.js";
 import { jobsRouter } from "./routes/jobs.js";
 import { matchesRouter } from "./routes/matches.js";
 import { matchRunsRouter } from "./routes/matchRuns.js";
@@ -43,6 +44,7 @@ app.use("/api/jobs", jobsRouter);
 app.use("/api/roles", rolesRouter);
 app.use("/api/match-runs", matchRunsRouter);
 app.use("/api/matches", matchesRouter);
+app.use("/api/outreach", outreachRouter);
 
 app.use(notFound);
 app.use(errorHandler);

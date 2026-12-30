@@ -30,3 +30,7 @@ export const REQUIREMENT_KINDS = ["must", "nice"];
 export const DECISIONS = ["new", "shortlisted", "dismissed"];
 
 export const DISMISS_REASONS = ["wrong_skills", "too_senior", "too_junior", "location", "in_contact", "other"];
+
+export const TONES = ["warm", "direct", "brief"];
+
+export const OUTREACH_STATUSES = ["draft", "approved", "scheduled", "sent", "failed", "cancelled"];
