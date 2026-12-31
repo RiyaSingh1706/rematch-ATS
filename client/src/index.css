@@ -2,7 +2,8 @@
 @import "@fontsource-variable/inter";
 
 /* THE REMATCH PALETTE. These four colours are locked: every other colour below is
-   mixed from them. Do not add new colours in components. */
+   mixed from them, except the warning colours and the dashboard steps below.
+   Do not add new colours in components. */
 :root {
   --brown: #432b1d;
   --forest: #354024;
@@ -16,8 +17,8 @@
 }
 
 /* Colours are named by their job. Components use bg-surface or text-muted,
-   and the values switch between light and dark. Red and amber are the only
-   exceptions to the palette, because warnings have to stand out. */
+   and the values switch between light and dark. Red and amber are
+   not from the palette, because warnings have to stand out. */
 :root {
   color-scheme: light;
   --page: color-mix(in srgb, var(--cream) 38%, white);
@@ -36,6 +37,15 @@
   --danger-soft: #f9e0d9;
   --warn: #7b4a06;
   --warn-soft: var(--cream);
+
+  /* One colour for each step from a match to an interested person. The set was checked
+     for colour blindness in this order, so change them together. */
+  --found: #1a789f;
+  --shortlisted: #c4603a;
+  --emailed: #7d4a86;
+  --replied: #c2871a;
+  --interested: #4a7030;
+  --quiet: #d6b1df;
 }
 
 /* Dark mode is a warm charcoal. It keeps the hue of each palette colour but turns the
@@ -63,6 +73,12 @@
   --danger-soft: oklch(0.3 0.035 28);
   --warn: oklch(0.83 0.075 80);
   --warn-soft: oklch(0.31 0.03 80);
+  --found: #319fc2;
+  --shortlisted: #d0714c;
+  --emailed: #8f63a8;
+  --replied: #c4953a;
+  --interested: #5a8a42;
+  --quiet: #d6b1df;
 }
 
 @theme inline {
@@ -88,6 +104,12 @@
   --color-danger-soft: var(--danger-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-found: var(--found);
+  --color-shortlisted: var(--shortlisted);
+  --color-emailed: var(--emailed);
+  --color-replied: var(--replied);
+  --color-interested: var(--interested);
+  --color-quiet: var(--quiet);
 }
 
 @layer base {

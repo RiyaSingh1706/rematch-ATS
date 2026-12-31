@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from "react-router";
+import { Navigate } from "react-router";
 import { ThemeSwitch } from "../components/ThemeSwitch.jsx";
 import { LoginForm } from "../features/auth/LoginForm.jsx";
 import { useMe } from "../features/auth/queries.js";
@@ -6,9 +6,8 @@ import { TeamIllustration } from "../features/auth/TeamIllustration.jsx";
 
 export function LoginPage() {
   const { data: user } = useMe();
-  const { state } = useLocation();
 
-  if (user) return <Navigate to={state?.from ?? "/candidates"} replace />;
+  if (user) return <Navigate to="/" replace />;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-login-page p-4 md:p-8">

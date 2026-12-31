@@ -9,6 +9,8 @@ import { countFunnel } from "./funnel.js";
 import { countHealth } from "./poolHealth.js";
 import { findFreshFits } from "./roleMatchService.js";
 
+// These reasons never block anyone again (see matching/blockerCheck.js), so these people deserve a second look.
+const PAST_REASONS = ["runner_up", "role_closed", "no_response"];
 const DAY = 24 * 60 * 60 * 1000;
 const FRESH_DAYS = 30;
 
@@ -33,8 +35,10 @@ async function countBlockers() {
     { $group: { _id: "$_id.type", people: { $sum: 1 } } },
     { $sort: { people: -1, _id: 1 } },
   ]);
-  return blockers.map(({ _id: type, people }) => ({ type, people }));
+  return blockers.map(({ _id: type, people }) => ({ type, people, isPast: PAST_REASONS.includes(type) }));
 }
+
+const countSecondLook = async () => (await Application.distinct("candidateId", { "blocker.type": { $in: PAST_REASONS } })).length;
 
 // Open roles whose ranking is missing, failed, or older than the last change to the role.
 async function findRolesToRun() {
@@ -65,7 +69,7 @@ async function countEmails() {
 
 /** Everything on the dashboard. All numbers are counted from saved data at this moment. */
 export async function getOverview(now = new Date()) {
-  const [matches, firstEmails, replies, roles, people, blockers, health, rolesToRun, emails, freshFits] = await Promise.all([
+  const [matches, firstEmails, replies, roles, people, blockers, health, rolesToRun, emails, freshFits, secondLook] = await Promise.all([
     findPairs(),
     findFirstEmails(),
     findReplies(),
@@ -76,7 +80,8 @@ export async function getOverview(now = new Date()) {
     findRolesToRun(),
     countEmails(),
     findFreshFits(new Date(now - FRESH_DAYS * DAY)),
+    countSecondLook(),
   ]);
   const funnel = countFunnel({ matches, firstEmails, replies, roles });
-  return { people, funnel, blockers, health, attention: { rolesToRun, emails, freshFits } };
+  return { people, secondLook, funnel, blockers, health, attention: { rolesToRun, emails, freshFits } };
 }

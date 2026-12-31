@@ -7,7 +7,7 @@ const BAR = 18;
 function RowLabel({ x, y, payload, rows, width }) {
   const row = rows[payload.index];
   const text = (
-    <text x={x - width + 8} y={y} dy="0.35em" className={`fill-ink ${row.isMain ? "font-semibold" : ""} ${row.to ? "hover:underline" : ""}`}>
+    <text x={x - width + 8} y={y} dy="0.35em" className={`fill-ink ${row.isMain ? "font-medium" : ""} ${row.to ? "hover:underline" : ""}`}>
       {row.label}
     </text>
   );
@@ -28,10 +28,10 @@ function Hint({ active, payload, format }) {
 }
 
 /**
- * One bar for each row: { label, value, note?, to?, isMain? }. "to" makes the label a link, and when one row
- * is the main one, the others step back. "max" is the end of the scale, for shares that go up to 1.
+ * One bar for each row: { label, value, note?, to?, isMain? }. "to" makes the label a link, and when some rows
+ * are the main ones, the others step back. "max" is the end of the scale, for shares that go up to 1.
  */
-export function HorizontalBars({ title, rows, max, format = String, labelWidth = 150 }) {
+export function HorizontalBars({ title, rows, max, format = String, labelWidth = 150, color = "var(--accent)", quietColor = "var(--control)" }) {
   const hasMain = rows.some(({ isMain }) => isMain);
   const summary = rows.map(({ label, value }) => `${label} ${format(value)}`).join(", ");
   return (
@@ -47,7 +47,7 @@ export function HorizontalBars({ title, rows, max, format = String, labelWidth =
           <Tooltip cursor={{ fill: "var(--hover)" }} content={<Hint format={format} />} />
           <Bar dataKey="value" barSize={BAR} minPointSize={1} radius={[0, 4, 4, 0]} isAnimationActive={false}>
             {rows.map(({ label, isMain }) => (
-              <Cell key={label} fill={hasMain && !isMain ? "var(--control)" : "var(--accent)"} />
+              <Cell key={label} fill={hasMain && !isMain ? quietColor : color} />
             ))}
             <LabelList dataKey="value" position="right" formatter={format} style={{ fill: "var(--ink)" }} className="tabular-nums" />
           </Bar>
