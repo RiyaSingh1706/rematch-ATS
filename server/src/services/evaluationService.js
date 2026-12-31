@@ -1,0 +1,116 @@
+import { getEvaluationPeople, listPeopleToGrade } from "../evaluation/people.js";
+import { EVALUATION_ROLES, findEvaluationRole } from "../evaluation/roles.js";
+import { AppError } from "../middleware/errors.js";
+import { BackgroundJob } from "../models/BackgroundJob.js";
+import { EvaluationEmbedding } from "../models/EvaluationEmbedding.js";
+import { EvaluationGrade } from "../models/EvaluationGrade.js";
+import { EvaluationRun } from "../models/EvaluationRun.js";
+import { UNFINISHED } from "../models/MatchRun.js";
+import { embedTexts } from "./aiClient.js";
+import { hashText } from "./candidateText.js";
+
+const DUPLICATE = 11000;
+const BATCH_SIZE = 20;
+
+function findRole(key) {
+  const role = findEvaluationRole(key);
+  if (!role) throw new AppError(404, "ROLE_NOT_FOUND", "This role is not part of the evaluation.");
+  return role;
+}
+
+// Whoever has seen the results can not grade fairly any more, so from the first run on nothing changes.
+const isLocked = async () => Boolean(await EvaluationRun.exists({ status: { $in: [...UNFINISHED, "done"] } }));
+
+/** The grades of one role, as a Map from candidate id to grade. */
+export async function getGrades(roleKey) {
+  const grades = await EvaluationGrade.find({ roleKey }, "candidateId grade").lean();
+  return new Map(grades.map(({ candidateId, grade }) => [String(candidateId), grade]));
+}
+
+/** How far the grading is. */
+export async function getGradingProgress() {
+  const perRole = getEvaluationPeople().length;
+  const counts = await EvaluationGrade.aggregate([{ $group: { _id: "$roleKey", count: { $sum: 1 } } }]);
+  const graded = new Map(counts.map(({ _id, count }) => [_id, count]));
+  const roles = EVALUATION_ROLES.map(({ key, title }) => ({ key, title, graded: graded.get(key) ?? 0, total: perRole }));
+  return {
+    roles,
+    graded: roles.reduce((sum, role) => sum + role.graded, 0),
+    total: perRole * roles.length,
+    isLocked: await isLocked(),
+  };
+}
+
+/** One role and the 30 people to grade for it. It never says anything about a score. */
+export async function getPeopleToGrade(roleKey) {
+  const { weights, _id, ...role } = findRole(roleKey);
+  const grades = await getGrades(roleKey);
+  return {
+    role,
+    items: listPeopleToGrade(roleKey).map((person) => ({ ...person, grade: grades.get(person.candidateId) ?? null })),
+    isLocked: await isLocked(),
+  };
+}
+
+export async function saveGrade(roleKey, candidateId, grade) {
+  findRole(roleKey);
+  if (!getEvaluationPeople().some(({ candidate }) => candidate._id === candidateId)) {
+    throw new AppError(404, "CANDIDATE_NOT_FOUND", "This person is not part of the evaluation.");
+  }
+  if (await isLocked()) {
+    throw new AppError(409, "GRADES_LOCKED", "The results have been shown, so the grades can not change any more.");
+  }
+  await EvaluationGrade.updateOne({ roleKey, candidateId }, { grade }, { upsert: true });
+  return { roleKey, candidateId, grade };
+}
+
+/** Starts the comparison. It refuses while a grade is missing, so nobody can grade after seeing results. */
+export async function startEvaluation() {
+  const { graded, total } = await getGradingProgress();
+  if (graded < total) {
+    throw new AppError(409, "GRADES_MISSING", `Grade everyone first. ${total - graded} grades are missing.`);
+  }
+  let run;
+  try {
+    run = await EvaluationRun.create({ progress: { done: 0, total: EVALUATION_ROLES.length } });
+  } catch (err) {
+    if (err.code !== DUPLICATE) throw err;
+    return EvaluationRun.findOne({ status: { $in: UNFINISHED } }).lean();
+  }
+  try {
+    await BackgroundJob.create({ type: "run_evaluation", payload: { runId: run._id } });
+  } catch (err) {
+    await run.deleteOne(); // without its job it would wait forever
+    throw err;
+  }
+  return run;
+}
+
+/** The newest run, and the newest one with results. They differ while a new run is busy or after it failed. */
+export async function getLatestEvaluation() {
+  const run = await EvaluationRun.findOne().sort({ createdAt: -1 }).lean();
+  const finished = run?.status === "done" ? run : await EvaluationRun.findOne({ status: "done" }).sort({ createdAt: -1 }).lean();
+  if (!run) return { run: null, finished: null };
+  const { report, ...status } = run;
+  return { run: status, finished };
+}
+
+/** Embeds each text once and keeps it. Returns the embeddings in the same order as the texts. */
+export async function getEvaluationEmbeddings(texts, mode) {
+  const keys = texts.map((text) => hashText(JSON.stringify([mode, text])));
+  const saved = await EvaluationEmbedding.find({ key: { $in: keys } }).lean();
+  const byKey = new Map(saved.map(({ key, embedding }) => [key, embedding]));
+
+  const missing = keys.flatMap((key, i) => (byKey.has(key) ? [] : [{ key, text: texts[i] }]));
+  for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+    const batch = missing.slice(i, i + BATCH_SIZE);
+    const embeddings = await embedTexts(batch.map(({ text }) => text), mode);
+    await EvaluationEmbedding.bulkWrite(
+      batch.map(({ key }, n) => ({
+        updateOne: { filter: { key }, update: { $setOnInsert: { embedding: embeddings[n] } }, upsert: true },
+      })),
+    );
+    batch.forEach(({ key }, n) => byKey.set(key, embeddings[n]));
+  }
+  return keys.map((key) => byKey.get(key));
+}

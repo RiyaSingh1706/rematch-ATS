@@ -6,7 +6,9 @@ import { STAGES } from "../models/constants.js";
 import { writeAudit } from "./writeAudit.js";
 import { buildSearchText } from "./candidateText.js";
 import { cancelEmailsOf } from "./cancelEmails.js";
+import { healthMatch, REASON_NOT_CHECKED } from "./poolHealth.js";
 import { cleanReviewedProfile } from "./reviewedProfile.js";
+import { startRoleCheck } from "./roleMatchService.js";
 
 const TEXT_FILTERS = { skill: "profile.skills.name", title: "currentTitle", city: "location" };
 const SEARCH_FIELDS = ["name", "email", "currentTitle", "location", "profile.skills.name"];
@@ -30,6 +32,10 @@ function buildCandidateMatch(filters) {
   for (const years of filters["years.min"]) conditions.push({ "profile.totalYears": { $gte: years } });
   for (const years of filters["years.max"]) conditions.push({ "profile.totalYears": { $lte: years } });
 
+  for (const problem of filters.health) {
+    if (problem !== "reason_not_checked") conditions.push(healthMatch(problem));
+  }
+
   // Every word has to appear somewhere, so "react pune" finds React people in Pune.
   for (const word of filters.q?.split(/\s+/).filter(Boolean) ?? []) {
     conditions.push({ $or: SEARCH_FIELDS.map((field) => ({ [field]: contains(word) })) });
@@ -48,6 +54,7 @@ function buildApplicationMatch(filters) {
   }
   for (const rating of filters["rating.min"]) conditions.push({ rating: { $gte: rating } });
   for (const rating of filters["rating.max"]) conditions.push({ rating: { $lte: rating, $ne: null } });
+  if (filters.health.includes("reason_not_checked")) conditions.push(REASON_NOT_CHECKED);
   return conditions.length ? { $and: conditions } : null;
 }
 
@@ -183,7 +190,12 @@ export async function updateApplication(id, { blocker, blockerConfirmed, ...chan
   if (!application) throw new AppError(404, "APPLICATION_NOT_FOUND", "This application does not exist.");
 
   const before = application.blocker?.toObject() ?? null;
+  const wasActive = application.outcome === "active";
   application.set(changes);
+  const isActive = application.outcome === "active";
+  const hasJustClosed = wasActive && !isActive;
+  if (hasJustClosed) application.closedAt = new Date();
+  else if (isActive) application.closedAt = undefined;
 
   if (blocker !== undefined) {
     // A blocker written by a person counts as checked.
@@ -195,11 +207,17 @@ export async function updateApplication(id, { blocker, blockerConfirmed, ...chan
     application.blocker.confirmed = blockerConfirmed;
   }
 
-  await application.save();
-  if (blocker !== undefined || blockerConfirmed !== undefined) {
-    const meta = { before, after: application.blocker?.toObject() ?? null };
-    await writeAudit({ userId: user._id, action: "blocker_changed", entity: "application", entityId: id, meta });
-  }
+  await mongoose.connection.transaction(async (session) => {
+    await application.save({ session });
+    if (blocker !== undefined || blockerConfirmed !== undefined) {
+      const meta = { before, after: application.blocker?.toObject() ?? null };
+      await writeAudit({ userId: user._id, action: "blocker_changed", entity: "application", entityId: id, meta }, session);
+    }
+    // They are free again, so see right away if another open role fits them.
+    if (hasJustClosed && application.outcome !== "hired") {
+      await startRoleCheck(application.candidateId, "application_closed", session);
+    }
+  });
   return application;
 }
 

@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
 import { uploadFiles } from "../middleware/uploadFiles.js";
-import { BLOCKER_TYPES, CONSENT_STATUSES, OUTCOMES, STAGES } from "../models/constants.js";
+import { BLOCKER_TYPES, CONSENT_STATUSES, HEALTH_PROBLEMS, OUTCOMES, STAGES } from "../models/constants.js";
 import { getCandidate, isObjectId, listCandidates, updateCandidate } from "../services/candidateService.js";
 import { importCandidates } from "../services/importService.js";
+import { getRoleMatches, startRoleCheck } from "../services/roleMatchService.js";
 import { reextractResume, uploadResumes } from "../services/resumeService.js";
 
 const idSchema = z.object({ id: z.string().refine(isObjectId, "is not a valid id") });
@@ -38,6 +39,7 @@ const listSchema = z.object({
   "rating.max": listOf(rating),
   "years.min": listOf(years),
   "years.max": listOf(years),
+  health: listOf(z.enum(HEALTH_PROBLEMS)),
   page: z.coerce.number().int().min(1).max(10000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -123,4 +125,15 @@ candidatesRouter.post("/upload", uploadFiles, async (req, res) => {
 candidatesRouter.post("/:id/reextract", async (req, res) => {
   const { id } = idSchema.parse(req.params);
   res.status(202).json(await reextractResume(id));
+});
+
+// The open roles this person fits. "check" is null when nobody has asked yet.
+candidatesRouter.get("/:id/role-matches", async (req, res) => {
+  res.json(await getRoleMatches(idSchema.parse(req.params).id));
+});
+
+candidatesRouter.post("/:id/role-matches", async (req, res) => {
+  const { id } = idSchema.parse(req.params);
+  await startRoleCheck(id, "asked");
+  res.status(202).json(await getRoleMatches(id));
 });

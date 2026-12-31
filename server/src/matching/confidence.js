@@ -1,10 +1,11 @@
 const LEVELS = ["high", "medium", "low"];
 const MAX_RESUME_AGE_MONTHS = 24;
 
-function monthsBefore(date, months) {
-  const result = new Date(date);
-  result.setUTCMonth(result.getUTCMonth() - months);
-  return result;
+/** A resume from before this day counts as old. */
+export function oldResumeLimit(now = new Date()) {
+  const limit = new Date(now);
+  limit.setUTCMonth(limit.getUTCMonth() - MAX_RESUME_AGE_MONTHS);
+  return limit;
 }
 
 function hasEnoughProof(requirements, evidence) {
@@ -17,7 +18,7 @@ function hasEnoughProof(requirements, evidence) {
 export function rateConfidence({ candidate, application, resumeDate, requirements, evidence, now = new Date() }) {
   const reasons = [];
   if (!resumeDate) reasons.push("We do not know how old the resume is.");
-  else if (resumeDate < monthsBefore(now, MAX_RESUME_AGE_MONTHS)) reasons.push("The resume is more than 2 years old.");
+  else if (resumeDate < oldResumeLimit(now)) reasons.push("The resume is more than 2 years old.");
   if (candidate.profileStatus !== "reviewed") reasons.push("Nobody has checked the profile yet.");
   if (application?.rating == null && !application?.notes?.trim()) reasons.push("There are no interview ratings or notes.");
   if (!hasEnoughProof(requirements, evidence)) reasons.push("Fewer than half of the must-haves have a quote as proof.");

@@ -3,6 +3,7 @@ export const DEFAULT_WEIGHTS = { must: 0.4, nice: 0.1, exp: 0.15, sem: 0.1, past
 const BLOCKER_FACTORS = { resolved: 1, uncertain: 0.9, still_applies: 0.6 };
 const MIN_MUST_SCORE = 0.5;
 const CAP_WITHOUT_MUSTS = 59;
+export const GOOD_FIT = CAP_WITHOUT_MUSTS + 1; // nobody without half of the must-haves can reach this
 
 /**
  * The final score, from 0 to 100. Every part is a number from 0 to 1.

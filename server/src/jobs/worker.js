@@ -1,8 +1,10 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { AppError } from "../middleware/errors.js";
 import { BackgroundJob } from "../models/BackgroundJob.js";
+import { matchCandidate, noteRoleMatchProblem } from "./matchCandidate.js";
 import { readResume } from "./readResume.js";
 import { MAX_ATTEMPTS, waitBeforeRetry, willRetry } from "./retries.js";
+import { noteEvaluationProblem, runEvaluation } from "./runEvaluation.js";
 import { noteMatchProblem, runMatch } from "./runMatch.js";
 import { noteSendProblem, sendEmail } from "./sendEmail.js";
 import { suggestBlocker } from "./suggestBlocker.js";
@@ -15,6 +17,8 @@ const HANDLERS = {
   write_outreach: writeMessages,
   check_outreach: checkMessages,
   send_email: sendEmail,
+  match_candidate: matchCandidate,
+  run_evaluation: runEvaluation,
 };
 // Called when a job did not work, for jobs that keep their own status.
 const ON_PROBLEM = {
@@ -22,6 +26,8 @@ const ON_PROBLEM = {
   write_outreach: noteOutreachProblem,
   check_outreach: noteOutreachProblem,
   send_email: noteSendProblem,
+  match_candidate: noteRoleMatchProblem,
+  run_evaluation: noteEvaluationProblem,
 };
 
 const SECOND = 1000;

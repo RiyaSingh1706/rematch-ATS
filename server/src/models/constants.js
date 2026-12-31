@@ -39,3 +39,6 @@ export const REPLIES = ["interested", "not_now", "declined"];
 
 // Why an email will not go out: we stopped it, they answered, they used the link, or we blocked contact.
 export const CANCEL_REASONS = ["recruiter", "reply", "opt_out", "do_not_contact"];
+
+// Gaps in what we know about a person. Each one can be used as a filter in the list of candidates.
+export const HEALTH_PROBLEMS = ["no_consent", "consent_expired", "old_resume", "not_reviewed", "reason_not_checked"];
