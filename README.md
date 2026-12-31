@@ -47,6 +47,10 @@ While the server and the AI service run, every candidate gets an embedding. The 
 npm run search -- "someone who makes websites load faster"
 ```
 
+**Test inbox for emails**
+
+Click "Create Ethereal Account" on [ethereal.email](https://ethereal.email). Copy the user name and the password into `SMTP_USER` and `SMTP_PASS` in `server/.env`, and use the same user name for `MAIL_FROM` and `TEST_INBOX`. While `SEND_MODE=test`, every email goes to that inbox and never to a candidate.
+
 **AI service**
 
 ```

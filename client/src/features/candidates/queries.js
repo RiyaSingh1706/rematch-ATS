@@ -25,6 +25,7 @@ export function useUpdateCandidate(id) {
     mutationFn: (changes) => api(`/candidates/${id}`, { method: "PATCH", body: changes }),
     onSuccess: (candidate) => {
       queryClient.setQueryData(detailKey(id), candidate);
+      queryClient.invalidateQueries({ queryKey: ["outreach"] }); // "Do not contact" also cancels emails
       return queryClient.invalidateQueries({ queryKey: LIST });
     },
   });
