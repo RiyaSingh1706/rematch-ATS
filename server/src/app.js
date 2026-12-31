@@ -13,6 +13,7 @@ import { outreachRouter } from "./routes/emails.js";
 import { jobsRouter } from "./routes/jobs.js";
 import { matchesRouter } from "./routes/matches.js";
 import { matchRunsRouter } from "./routes/matchRuns.js";
+import { publicRouter } from "./routes/public.js";
 import { rolesRouter } from "./routes/roles.js";
 import { checkAi } from "./services/aiClient.js";
 
@@ -35,6 +36,7 @@ app.get("/api/health", async (req, res) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/public", publicRouter); // for candidates, who have no account
 
 // Everything below this line needs a signed-in person.
 app.use("/api", requireAuth);

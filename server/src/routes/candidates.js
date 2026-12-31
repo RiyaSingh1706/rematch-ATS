@@ -108,7 +108,7 @@ candidatesRouter.get("/:id", async (req, res) => {
 
 candidatesRouter.patch("/:id", async (req, res) => {
   const { id } = idSchema.parse(req.params);
-  res.json(await updateCandidate(id, updateSchema.parse(req.body)));
+  res.json(await updateCandidate(id, updateSchema.parse(req.body), req.user));
 });
 
 candidatesRouter.post("/import", async (req, res) => {

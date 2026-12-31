@@ -1,11 +1,14 @@
 import { Router } from "express";
 import { z } from "zod";
-import { TONES } from "../models/constants.js";
+import { REPLIES, TONES } from "../models/constants.js";
 import { QUEUES } from "../outreach/state.js";
 import { isObjectId } from "../services/candidateService.js";
 import {
-  approveMessage, editMessage, getMessage, listOutreach, recheckMessage, rewriteMessage, sendMessage, startOutreach,
+  editMessage, getMessage, listOutreach, recheckMessage, rewriteMessage, startOutreach,
 } from "../services/outreachService.js";
+import {
+  approveMessage, cancelMessage, getSending, recordReply, restoreMessage, sendMessage, skipToNextFollowUp,
+} from "../services/sendingService.js";
 
 const MOST_PEOPLE_AT_ONCE = 10; // two AI calls for each person
 
@@ -21,6 +24,7 @@ const startSchema = z.strictObject({
 const listSchema = z.object({
   queue: z.enum(Object.keys(QUEUES)).optional(),
   roleId: id.optional(),
+  candidateId: id.optional(),
   page: z.coerce.number().int().min(1).max(10000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -35,6 +39,18 @@ const editSchema = z.strictObject({
   body: z.string().trim().max(5000),
 });
 
+const replySchema = z
+  .strictObject({
+    status: z.enum(REPLIES),
+    note: z.string().trim().max(500).default(""),
+    returnAt: z.coerce.date().optional(),
+  })
+  .refine(({ status, returnAt }) => (status === "not_now") === Boolean(returnAt), {
+    path: ["returnAt"],
+    message: "is needed for \"not now\", and only then",
+  })
+  .refine(({ returnAt }) => !returnAt || returnAt > new Date(), { path: ["returnAt"], message: "has to be in the future" });
+
 export const outreachRouter = Router();
 
 outreachRouter.get("/", async (req, res) => {
@@ -44,6 +60,10 @@ outreachRouter.get("/", async (req, res) => {
 outreachRouter.post("/", async (req, res) => {
   const { matchIds, tone: chosen } = startSchema.parse(req.body);
   res.status(202).json(await startOutreach([...new Set(matchIds)], { tone: chosen, user: req.user }));
+});
+
+outreachRouter.get("/sending", async (req, res) => {
+  res.json(await getSending());
 });
 
 outreachRouter.get("/:id", async (req, res) => {
@@ -65,11 +85,16 @@ outreachRouter.post("/:id/check", async (req, res) => {
   res.status(202).json(await recheckMessage(messageId, versionSchema.parse(req.body)));
 });
 
-outreachRouter.post("/:id/approve", async (req, res) => {
+// Each of these changes one email and answers with how it is now.
+const change = (action) => async (req, res) => {
   const { id: messageId } = idSchema.parse(req.params);
-  res.json(await approveMessage(messageId, { ...versionSchema.parse(req.body), user: req.user }));
-});
+  await action(messageId, req);
+  res.json(await getMessage(messageId));
+};
 
-outreachRouter.post("/:id/send", async (req, res) => {
-  res.json(await sendMessage(idSchema.parse(req.params).id));
-});
+outreachRouter.post("/:id/approve", change((messageId, { body, user }) => approveMessage(messageId, { ...versionSchema.parse(body), user })));
+outreachRouter.post("/:id/send", change((messageId, { body, user }) => sendMessage(messageId, { ...versionSchema.parse(body), user })));
+outreachRouter.post("/:id/cancel", change((messageId, { user }) => cancelMessage(messageId, { user })));
+outreachRouter.post("/:id/restore", change((messageId, { user }) => restoreMessage(messageId, { user })));
+outreachRouter.patch("/:id/reply", change((messageId, { body, user }) => recordReply(messageId, { ...replySchema.parse(body), user })));
+outreachRouter.post("/:id/skip-wait", change((messageId) => skipToNextFollowUp(messageId))); // only while we build

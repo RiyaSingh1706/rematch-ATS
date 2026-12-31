@@ -4,6 +4,7 @@ import { env } from "./config/env.js";
 import { startEmbedder } from "./jobs/embedder.js";
 import { startWorker } from "./jobs/worker.js";
 import { Application } from "./models/Application.js";
+import { AuditLog } from "./models/AuditLog.js";
 import { BackgroundJob } from "./models/BackgroundJob.js";
 import { Candidate } from "./models/Candidate.js";
 import { Match } from "./models/Match.js";
@@ -23,9 +24,9 @@ try {
 try {
   // Creates the collections and waits until their indexes are ready.
   await Promise.all(
-    [Candidate, Application, User, BackgroundJob, Role, MatchRun, Match, Outreach].map((model) => model.init()),
+    [Candidate, Application, User, BackgroundJob, Role, MatchRun, Match, Outreach, AuditLog].map((model) => model.init()),
   );
-  console.log("Models ready: candidates, applications, users, jobs, roles, matches, outreach");
+  console.log("Models ready: candidates, applications, users, jobs, roles, matches, outreach, audit log");
 } catch (err) {
   console.error(`Could not prepare the models: ${err.message}`);
   process.exit(1);

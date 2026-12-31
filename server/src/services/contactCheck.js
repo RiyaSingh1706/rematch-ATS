@@ -11,7 +11,7 @@ import { Role } from "../models/Role.js";
  */
 export async function findContactProblem({ candidateId, roleId, step = 1 }) {
   const [candidate, applications, role, match] = await Promise.all([
-    Candidate.findById(candidateId, "doNotContact consent lastContactedAt").lean(),
+    Candidate.findById(candidateId, "doNotContact consent lastContactedAt contactAfter").lean(),
     Application.find({ candidateId }, "jobId outcome blocker.type").lean(),
     Role.findById(roleId, "status").lean(),
     Match.findOne({ candidateId, roleId }, "decision").sort({ createdAt: -1 }).lean(),

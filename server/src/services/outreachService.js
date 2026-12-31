@@ -17,9 +17,15 @@ import { findContactProblem } from "./contactCheck.js";
 
 const STEPS = [1, 2, 3];
 const DUPLICATE = 11000;
-const EDITABLE = ["draft", "approved"];
+const EDITABLE = ["draft", "approved", "scheduled", "failed"];
 
 const changed = () => new AppError(409, "MESSAGE_CHANGED", "This email has changed. Refresh the page to see the new text.");
+
+// What the timeline shows about each of the three emails.
+const STEP_FIELDS = "step status work checks problem scheduledFor sentAt cancelReason reply";
+const describeStep = ({ _id, step, scheduledFor, sentAt, cancelReason, reply, ...message }) => ({
+  _id, step, state: messageState(message), scheduledFor, sentAt, cancelReason, reply,
+});
 
 async function findMessage(id) {
   const message = await Outreach.findById(id).lean();
@@ -116,11 +122,15 @@ export async function startOutreach(matchIds, options) {
 }
 
 /** One row for each person and role, with the state of their three emails. */
-export async function listOutreach({ queue, roleId, page, pageSize }) {
-  const inRole = roleId ? { roleId: new mongoose.Types.ObjectId(roleId) } : {};
+export async function listOutreach({ queue, roleId, candidateId, page, pageSize }) {
+  // An aggregate does not turn text into an id by itself, as find does.
+  const within = {
+    ...(roleId && { roleId: new mongoose.Types.ObjectId(roleId) }),
+    ...(candidateId && { candidateId: new mongoose.Types.ObjectId(candidateId) }),
+  };
   const countPeople = async (filter) => {
     const [result] = await Outreach.aggregate([
-      { $match: { ...inRole, ...filter } },
+      { $match: { ...within, ...filter } },
       { $group: { _id: { roleId: "$roleId", candidateId: "$candidateId" } } },
       { $count: "total" },
     ]);
@@ -129,7 +139,7 @@ export async function listOutreach({ queue, roleId, page, pageSize }) {
 
   const [groups, all, ...queueCounts] = await Promise.all([
     Outreach.aggregate([
-      { $match: { ...inRole, ...(queue && QUEUES[queue]) } },
+      { $match: { ...within, ...(queue && QUEUES[queue]) } },
       { $group: { _id: { roleId: "$roleId", candidateId: "$candidateId" }, startedAt: { $min: "$createdAt" } } },
       { $sort: { startedAt: -1, "_id.candidateId": 1 } },
       { $skip: (page - 1) * pageSize },
@@ -142,7 +152,7 @@ export async function listOutreach({ queue, roleId, page, pageSize }) {
 
   // A row always shows all three emails, also when only one of them is in this queue.
   const messages = groups.length
-    ? await Outreach.find({ $or: groups.map(({ _id }) => _id) }, "candidateId roleId step status work checks problem updatedAt")
+    ? await Outreach.find({ $or: groups.map(({ _id }) => _id) }, `candidateId roleId ${STEP_FIELDS}`)
         .sort({ step: 1 })
         .populate("candidateId", "name currentTitle")
         .populate("roleId", "title")
@@ -156,7 +166,7 @@ export async function listOutreach({ queue, roleId, page, pageSize }) {
     return {
       candidate: own[0]?.candidateId ?? null,
       role: own[0]?.roleId ?? null,
-      messages: own.map((message) => ({ _id: message._id, step: message.step, state: messageState(message) })),
+      messages: own.map(describeStep),
     };
   });
   return { items: items.filter(({ messages: own }) => own.length), total: queue ? counts[queue] : all, page, pageSize, counts };
@@ -165,11 +175,11 @@ export async function listOutreach({ queue, roleId, page, pageSize }) {
 /** One email with everything around it: the person, the role, and the other two steps. */
 export async function getMessage(id) {
   const message = await findMessage(id);
-  const { candidateId, roleId, step, unsubscribeToken, ...rest } = message;
+  const { candidateId, roleId, step, unsubscribeToken, sending, mailId, ...rest } = message;
   const [candidate, role, siblings] = await Promise.all([
     Candidate.findById(candidateId, "name email currentTitle").lean(),
     Role.findById(roleId, "title").lean(),
-    Outreach.find({ candidateId, roleId }, "step status work checks problem").sort({ step: 1 }).lean(),
+    Outreach.find({ candidateId, roleId }, STEP_FIELDS).sort({ step: 1 }).lean(),
   ]);
   return {
     ...rest,
@@ -180,7 +190,7 @@ export async function getMessage(id) {
     state: messageState(message),
     wordLimit: wordLimit(step),
     footer: buildFooter(env.CLIENT_URL, unsubscribeToken),
-    steps: siblings.map((sibling) => ({ _id: sibling._id, step: sibling.step, state: messageState(sibling) })),
+    steps: siblings.map(describeStep),
   };
 }
 
@@ -189,7 +199,8 @@ async function changeMessage(message, version, update) {
   if (message.work === "writing") throw new AppError(409, "MESSAGE_BUSY", "AI is writing this email now. Wait until it is done.");
   if (!EDITABLE.includes(message.status)) throw new AppError(409, "MESSAGE_LOCKED", "This email can not be changed any more.");
   const saved = await Outreach.findOneAndUpdate(
-    { _id: message._id, version, status: { $in: EDITABLE }, work: { $ne: "writing" } },
+    // While an email is leaving, it is too late to change it.
+    { _id: message._id, version, status: { $in: EDITABLE }, work: { $ne: "writing" }, "sending.jobId": null },
     update,
     { returnDocument: "after" },
   ).lean();
@@ -197,7 +208,7 @@ async function changeMessage(message, version, update) {
   return saved;
 }
 
-const BACK_TO_DRAFT = { approvedBy: 1, approvedAt: 1, problem: 1 };
+const BACK_TO_DRAFT = { approvedBy: 1, approvedAt: 1, scheduledFor: 1, problem: 1 };
 
 /** What to save after the first check. AI checks the facts only when the rules are fine, to save its limit. */
 export function afterRuleCheck({ step, subject, body, facts }) {
@@ -248,33 +259,4 @@ export async function recheckMessage(id, { version }) {
   const saved = await changeMessage(message, version, { $set: afterRuleCheck(message), $unset: { problem: 1 } });
   if (saved.work) await queueCheck([saved]);
   return getMessage(id);
-}
-
-/** A person says yes to exactly the text they saw. Refused while any check fails. */
-export async function approveMessage(id, { version, user }) {
-  const message = await findMessage(id);
-  if (message.status === "approved" && message.version === version) return getMessage(id); // clicked twice
-  if (message.status !== "draft") throw new AppError(409, "MESSAGE_LOCKED", "This email can not be approved any more.");
-  if (message.version !== version) throw changed();
-  if (message.work || !message.checks.passed) {
-    throw new AppError(409, "CHECKS_NOT_PASSED", "This email can not be approved before both checks pass.");
-  }
-  const problem = await findContactProblem(message);
-  if (problem) throw new AppError(409, "MAY_NOT_CONTACT", problem);
-
-  const saved = await Outreach.findOneAndUpdate(
-    { _id: id, version, status: "draft", work: null, "checks.passed": true },
-    { $set: { status: "approved", approvedBy: user._id, approvedAt: new Date() }, $unset: { problem: 1 } },
-  );
-  if (!saved) throw changed();
-  return getMessage(id);
-}
-
-/** The gate before sending. Only an approved email gets past it. The sending itself comes in module 8. */
-export async function sendMessage(id) {
-  const message = await findMessage(id);
-  if (message.status !== "approved") {
-    throw new AppError(409, "NOT_APPROVED", "A person has to approve this email before it can be sent.");
-  }
-  throw new AppError(501, "SENDING_NOT_READY", "Sending is not built yet. This email is approved and waits.");
 }

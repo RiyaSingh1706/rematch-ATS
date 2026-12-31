@@ -3,7 +3,9 @@ import { AppError } from "../middleware/errors.js";
 import { Application } from "../models/Application.js";
 import { Candidate } from "../models/Candidate.js";
 import { STAGES } from "../models/constants.js";
+import { writeAudit } from "./writeAudit.js";
 import { buildSearchText } from "./candidateText.js";
+import { cancelEmailsOf } from "./cancelEmails.js";
 import { cleanReviewedProfile } from "./reviewedProfile.js";
 
 const TEXT_FILTERS = { skill: "profile.skills.name", title: "currentTitle", city: "location" };
@@ -126,6 +128,7 @@ export async function listCandidates(filters) {
               doNotContact: 1,
               consent: 1,
               lastContactedAt: 1,
+              contactAfter: 1,
               tags: 1,
               application: 1,
               engagement: 1,
@@ -150,7 +153,7 @@ export async function getCandidate(id) {
   return { ...candidate.toJSON(), applications };
 }
 
-export async function updateCandidate(id, { profile, ...changes }) {
+export async function updateCandidate(id, { profile, ...changes }, user) {
   const candidate = await Candidate.findById(id);
   if (!candidate) throw new AppError(404, "CANDIDATE_NOT_FOUND", "This candidate does not exist.");
 
@@ -162,14 +165,24 @@ export async function updateCandidate(id, { profile, ...changes }) {
   if (changes.doNotContact === false) candidate.doNotContactReason = undefined;
   if (profile || candidate.isModified("currentTitle")) candidate.searchText = buildSearchText(candidate);
 
-  await candidate.save();
+  const contactChanged = candidate.isModified("doNotContact");
+  const mayNotContact = candidate.doNotContact || candidate.consent?.status === "withdrawn";
+  await mongoose.connection.transaction(async (session) => {
+    await candidate.save({ session });
+    if (mayNotContact) await cancelEmailsOf(id, "do_not_contact", session);
+    if (contactChanged) {
+      const action = candidate.doNotContact ? "contact_blocked" : "contact_allowed";
+      await writeAudit({ userId: user._id, action, entity: "candidate", entityId: id }, session);
+    }
+  });
   return getCandidate(id);
 }
 
-export async function updateApplication(id, { blocker, blockerConfirmed, ...changes }) {
+export async function updateApplication(id, { blocker, blockerConfirmed, ...changes }, user) {
   const application = await Application.findById(id);
   if (!application) throw new AppError(404, "APPLICATION_NOT_FOUND", "This application does not exist.");
 
+  const before = application.blocker?.toObject() ?? null;
   application.set(changes);
 
   if (blocker !== undefined) {
@@ -183,6 +196,10 @@ export async function updateApplication(id, { blocker, blockerConfirmed, ...chan
   }
 
   await application.save();
+  if (blocker !== undefined || blockerConfirmed !== undefined) {
+    const meta = { before, after: application.blocker?.toObject() ?? null };
+    await writeAudit({ userId: user._id, action: "blocker_changed", entity: "application", entityId: id, meta });
+  }
   return application;
 }
 
