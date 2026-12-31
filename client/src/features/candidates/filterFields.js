@@ -1,4 +1,4 @@
-import { BLOCKERS, OUTCOMES, STAGES, TEAMS } from "../../lib/labels.js";
+import { BLOCKERS, HEALTH_PROBLEMS, OUTCOMES, STAGES, TEAMS } from "../../lib/labels.js";
 
 const IS_OR_NOT = { is: "is", not: "is not" };
 const CONTAINS_OR_NOT = { contains: "contains", not: "does not contain" };
@@ -14,6 +14,7 @@ export const FILTER_FIELDS = {
   stage: { label: "Got to", operators: { is: "is", min: "at least" }, options: STAGES },
   outcome: { label: "Outcome", operators: IS_OR_NOT, options: OUTCOMES },
   rating: { label: "Rating", operators: MIN_OR_MAX, range: { min: 1, max: 5, step: 0.1 } },
+  health: { label: "Missing or old", operators: { is: "is" }, options: HEALTH_PROBLEMS },
   years: { label: "Years of experience", operators: MIN_OR_MAX, range: { min: 0, max: 60, step: 0.5 } },
 };
 

@@ -1,8 +1,11 @@
-import { Navigate, Route, Routes } from "react-router";
+import { Route, Routes } from "react-router";
 import { RequireAuth } from "./features/auth/RequireAuth.jsx";
 import { AppShell } from "./layouts/AppShell.jsx";
 import { CandidatePage } from "./pages/CandidatePage.jsx";
 import { CandidatesPage } from "./pages/CandidatesPage.jsx";
+import { DashboardPage } from "./pages/DashboardPage.jsx";
+import { EvaluationPage } from "./pages/EvaluationPage.jsx";
+import { GradingPage } from "./pages/GradingPage.jsx";
 import { ImportPage } from "./pages/ImportPage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { MatchesPage } from "./pages/MatchesPage.jsx";
@@ -22,7 +25,7 @@ export function App() {
       <Route path="opt-out/:token" element={<OptOutPage />} />
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
-          <Route index element={<Navigate to="/candidates" replace />} />
+          <Route index element={<DashboardPage />} />
           <Route path="candidates" element={<CandidatesPage />} />
           <Route path="candidates/import" element={<ImportPage />} />
           <Route path="candidates/import/resumes" element={<ResumesPage />} />
@@ -34,6 +37,8 @@ export function App() {
           <Route path="roles/:id/matches" element={<MatchesPage />} />
           <Route path="outreach" element={<OutreachPage />} />
           <Route path="outreach/:id" element={<MessagePage />} />
+          <Route path="evaluation" element={<EvaluationPage />} />
+          <Route path="evaluation/grade/:roleKey" element={<GradingPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

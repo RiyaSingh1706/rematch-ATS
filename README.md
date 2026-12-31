@@ -101,6 +101,18 @@ python -m pytest
 
 The tests never call Gemini. To check your real key, run `python -m app.try_gemini`.
 
+## Evaluation
+
+The Evaluation page compares our ranking with a keyword search and a search by meaning, on 5 roles and 30 made-up people who were set aside from the start. A person grades everyone first, without names or scores, and the results stay hidden until all 150 grades are there.
+
+Your grades live in the database. To keep them in the repository, or to load them into a new database:
+
+```
+cd server
+npm run grades -- save
+npm run grades -- load
+```
+
 ## Sample resumes
 
 `docs/samples` has three made-up resumes to upload. One of them tries to trick the AI. Do not upload real people's resumes while you use the free Gemini plan, because Google may use what you send to improve its products.

@@ -135,3 +135,27 @@ export const CANCEL_REASONS = {
   opt_out: "They opted out",
   do_not_contact: "Contact is not allowed",
 };
+
+export const FUNNEL_STEPS = {
+  surfaced: "Found by a match",
+  shortlisted: "Shortlisted",
+  contacted: "Emailed",
+  replied: "Replied",
+  interested: "Interested",
+};
+
+// Gaps in what we know about a person. The same words are used on the dashboard and in the filter.
+export const HEALTH_PROBLEMS = {
+  no_consent: "No consent on record",
+  consent_expired: "Consent has expired",
+  old_resume: "Resume older than 2 years",
+  not_reviewed: "Profile not reviewed",
+  reason_not_checked: "Old reason not confirmed",
+};
+
+export const GRADES = {
+  3: "Great",
+  2: "Good",
+  1: "Weak",
+  0: "No",
+};

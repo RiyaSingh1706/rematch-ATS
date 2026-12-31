@@ -2,6 +2,7 @@ import { Panel } from "../../components/Panel.jsx";
 import { formatDate } from "../../lib/format.js";
 import { OUTCOMES, STAGES } from "../../lib/labels.js";
 import { BlockerCard } from "./BlockerCard.jsx";
+import { CloseApplication } from "./CloseApplication.jsx";
 
 function Application({ application }) {
   const { jobTitle, appliedAt, closedAt, stageReached, outcome, rating, notes } = application;
@@ -36,6 +37,7 @@ function Application({ application }) {
           <p className="max-w-prose whitespace-pre-line">{notes}</p>
         </div>
       )}
+      {outcome === "active" && <CloseApplication application={application} />}
       <BlockerCard application={application} />
     </li>
   );

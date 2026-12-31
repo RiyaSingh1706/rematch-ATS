@@ -1,4 +1,4 @@
-import { Briefcase, LogOut, Mail, PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
+import { Briefcase, ChartNoAxesColumn, LayoutDashboard, LogOut, Mail, PanelLeftClose, PanelLeftOpen, Users } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { FullscreenButton } from "../components/FullscreenButton.jsx";
@@ -9,9 +9,11 @@ import { useSidebar } from "../lib/useSidebar.js";
 import { SidebarHandle } from "./SidebarHandle.jsx";
 
 const NAV_ITEMS = [
+  { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/candidates", label: "Candidates", icon: Users },
   { to: "/roles", label: "Roles", icon: Briefcase },
   { to: "/outreach", label: "Outreach", icon: Mail },
+  { to: "/evaluation", label: "Evaluation", icon: ChartNoAxesColumn },
 ];
 
 function Account({ isSmall }) {
@@ -58,7 +60,7 @@ export function AppShell() {
         <div className="flex items-center gap-2 overflow-hidden px-3 py-2 md:sticky md:top-0 md:h-screen md:flex-col md:items-stretch md:py-4">
           <div className="flex h-8 shrink-0 items-center gap-2 px-1.5 text-base font-semibold tracking-tight md:mb-4">
             <img src="/favicon.svg" alt="" className="size-6" />
-            <span className={hideWhenSmall}>Rematch</span>
+            <span className={`max-sm:sr-only ${hideWhenSmall}`}>Rematch</span>
           </div>
           <nav aria-label="Main" className="flex gap-1 md:flex-1 md:flex-col">
             {NAV_ITEMS.map(({ to, label, icon: Icon }) => (

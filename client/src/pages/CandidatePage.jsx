@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useLocation, useParams } from "react-router";
 import { BackLink } from "../components/BackLink.jsx";
 import { EmptyState, ErrorState, Skeleton } from "../components/States.jsx";
+import { AlsoFitsPanel } from "../features/candidates/AlsoFitsPanel.jsx";
 import { ApplicationHistory } from "../features/candidates/ApplicationHistory.jsx";
 import { ContactPanel } from "../features/candidates/ContactPanel.jsx";
 import { EmailsPanel } from "../features/candidates/EmailsPanel.jsx";
@@ -41,6 +42,7 @@ function CandidateDetails({ candidate }) {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid gap-4">
           <EmailsPanel candidateId={candidate._id} />
+          <AlsoFitsPanel candidateId={candidate._id} />
           <ApplicationHistory applications={applications} />
           <ExperiencePanel profile={profile} resume={resume} />
         </div>
