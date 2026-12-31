@@ -1,16 +1,17 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api.js";
+import { isLeaving } from "./delivery.js";
 
 export const MOST_AT_ONCE = 10; // the server has the same limit
 const CHECK_EVERY = 2000;
 const LIST = ["outreach", "list"];
 const messageKey = (id) => ["outreach", "message", id];
 
-const isBusy = ({ state }) => ["writing", "checking"].includes(state);
+const isBusy = (message) => ["writing", "checking"].includes(message.state) || isLeaving(message);
 
-/** One row for each person and role. Asks again every 2 seconds, but only while AI is still busy. */
-export function useOutreachList({ queue, roleId, page }) {
-  const query = new URLSearchParams({ page, ...(queue && { queue }), ...(roleId && { roleId }) });
+/** One row for each person and role. Asks again every 2 seconds, but only while something is still busy. */
+export function useOutreachList({ queue, roleId, candidateId, page }) {
+  const query = new URLSearchParams({ page, ...(queue && { queue }), ...(roleId && { roleId }), ...(candidateId && { candidateId }) });
   return useQuery({
     queryKey: [...LIST, String(query)],
     queryFn: ({ signal }) => api(`/outreach?${query}`, { signal }),
@@ -49,6 +50,7 @@ function useMessageAction(id, send) {
       await queryClient.cancelQueries({ queryKey: messageKey(id) }); // an older answer may still be on its way
       queryClient.setQueryData(messageKey(id), message);
       queryClient.invalidateQueries({ queryKey: ["outreach"], predicate: ({ queryKey }) => queryKey[2] !== id });
+      queryClient.invalidateQueries({ queryKey: ["candidates"] }); // "Last contacted" may be different now
     },
     // The text on the screen may be old, so get the newest one.
     onError: () => queryClient.invalidateQueries({ queryKey: messageKey(id) }),
@@ -62,3 +64,14 @@ export const useSaveMessage = (id) =>
 export const useRewrite = (id) => useMessageAction(id, post(id, "rewrite"));
 export const useRecheck = (id) => useMessageAction(id, post(id, "check"));
 export const useApprove = (id) => useMessageAction(id, post(id, "approve"));
+export const useSend = (id) => useMessageAction(id, post(id, "send"));
+export const useCancel = (id) => useMessageAction(id, post(id, "cancel"));
+export const useRestore = (id) => useMessageAction(id, post(id, "restore"));
+export const useSkipWait = (id) => useMessageAction(id, post(id, "skip-wait"));
+export const useReply = (id) =>
+  useMessageAction(id, (body) => api(`/outreach/${id}/reply`, { method: "PATCH", body }));
+
+/** Where emails go now: to the test inbox or to people, and if anything is missing. */
+export function useSending() {
+  return useQuery({ queryKey: ["outreach", "sending"], queryFn: ({ signal }) => api("/outreach/sending", { signal }) });
+}

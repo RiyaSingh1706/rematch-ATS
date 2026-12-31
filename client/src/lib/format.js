@@ -2,6 +2,13 @@ const monthYear = new Intl.DateTimeFormat("en-GB", { month: "short", year: "nume
 
 const fullDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
+// A moment, such as when an email goes out, is shown in the time of the person who looks at it.
+const dateTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+export function formatDateTime(value) {
+  return value ? dateTime.format(new Date(value)) : "";
+}
+
 export function formatDate(value) {
   return value ? fullDate.format(new Date(value)) : "";
 }

@@ -4,6 +4,7 @@ import { BackLink } from "../components/BackLink.jsx";
 import { EmptyState, ErrorState, Skeleton } from "../components/States.jsx";
 import { ApplicationHistory } from "../features/candidates/ApplicationHistory.jsx";
 import { ContactPanel } from "../features/candidates/ContactPanel.jsx";
+import { EmailsPanel } from "../features/candidates/EmailsPanel.jsx";
 import { ExperiencePanel, SkillsPanel } from "../features/candidates/ProfilePanels.jsx";
 import { useCandidate } from "../features/candidates/queries.js";
 import { ReviewNotice } from "../features/review/ReviewNotice.jsx";
@@ -39,6 +40,7 @@ function CandidateDetails({ candidate }) {
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid gap-4">
+          <EmailsPanel candidateId={candidate._id} />
           <ApplicationHistory applications={applications} />
           <ExperiencePanel profile={profile} resume={resume} />
         </div>

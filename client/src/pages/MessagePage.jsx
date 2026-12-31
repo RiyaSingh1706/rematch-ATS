@@ -3,6 +3,7 @@ import { BackLink } from "../components/BackLink.jsx";
 import { EmptyState, ErrorState, Skeleton } from "../components/States.jsx";
 import { MessageEditor } from "../features/outreach/MessageEditor.jsx";
 import { useMessage } from "../features/outreach/queries.js";
+import { SendingBanner } from "../features/outreach/SendingBanner.jsx";
 import { StepTabs } from "../features/outreach/StepTabs.jsx";
 
 export function MessagePage() {
@@ -41,6 +42,7 @@ export function MessagePage() {
           </p>
         )}
       </header>
+      <SendingBanner />
       {renderContent()}
     </>
   );

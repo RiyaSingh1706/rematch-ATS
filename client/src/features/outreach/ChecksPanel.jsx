@@ -33,7 +33,7 @@ function CheckLine({ status, title, issues = [], children }) {
 
 /** What each check found. Both have to pass before anyone can approve the email. */
 export function ChecksPanel({ message, hasChanges, recheck }) {
-  const { state, work, checks, problem, body, version } = message;
+  const { state, status, work, checks, problem, body, version } = message;
   const rules = checks.issues.filter(({ kind }) => kind === "rule");
   const claims = checks.issues.filter(({ kind }) => kind === "claim");
   const hasPassed = checks.passed;
@@ -66,7 +66,7 @@ export function ChecksPanel({ message, hasChanges, recheck }) {
             </CheckLine>
           </ul>
         )}
-        {problem?.message && (
+        {status === "draft" && problem?.message && (
           <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-warn">
             {work ? "AI is busy. We try again by ourselves, so you can leave this page." : problem.message}
           </p>

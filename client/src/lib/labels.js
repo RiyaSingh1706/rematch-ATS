@@ -75,6 +75,7 @@ export const EXCLUDED_REASONS = {
   do_not_contact: "Asked us not to contact them",
   consent_withdrawn: "Took back their consent",
   consent_expired: "Consent has expired",
+  asked_to_wait: "Asked us to come back later",
   recently_contacted: "Contacted recently",
   conduct: "Conduct concern on record",
   already_hired: "Already hired",
@@ -120,4 +121,17 @@ export const EMAIL_STATES = {
   sent: "Sent",
   failed: "Not sent",
   cancelled: "Cancelled",
+};
+
+export const REPLIES = {
+  interested: "Interested",
+  not_now: "Not now",
+  declined: "Not interested",
+};
+
+export const CANCEL_REASONS = {
+  recruiter: "Cancelled by us",
+  reply: "They replied",
+  opt_out: "They opted out",
+  do_not_contact: "Contact is not allowed",
 };

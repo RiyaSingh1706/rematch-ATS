@@ -8,6 +8,7 @@ import { LoginPage } from "./pages/LoginPage.jsx";
 import { MatchesPage } from "./pages/MatchesPage.jsx";
 import { MessagePage } from "./pages/MessagePage.jsx";
 import { NotFoundPage } from "./pages/NotFoundPage.jsx";
+import { OptOutPage } from "./pages/OptOutPage.jsx";
 import { OutreachPage } from "./pages/OutreachPage.jsx";
 import { ResumesPage } from "./pages/ResumesPage.jsx";
 import { ReviewPage } from "./pages/ReviewPage.jsx";
@@ -18,6 +19,7 @@ export function App() {
   return (
     <Routes>
       <Route path="login" element={<LoginPage />} />
+      <Route path="opt-out/:token" element={<OptOutPage />} />
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route index element={<Navigate to="/candidates" replace />} />

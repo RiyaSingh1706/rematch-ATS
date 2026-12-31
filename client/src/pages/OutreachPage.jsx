@@ -1,20 +1,28 @@
 import { Link, useLocation, useSearchParams } from "react-router";
+import { Badge } from "../components/Badge.jsx";
 import { buttonStyles } from "../components/buttonStyles.js";
 import { Pagination } from "../components/Pagination.jsx";
 import { EmptyState, ErrorState, Skeleton } from "../components/States.jsx";
+import { findReply } from "../features/outreach/delivery.js";
 import { useOutreachList } from "../features/outreach/queries.js";
+import { SendingBanner } from "../features/outreach/SendingBanner.jsx";
 import { StateBadge } from "../features/outreach/StateBadge.jsx";
-import { EMAIL_STEPS } from "../lib/labels.js";
+import { EMAIL_STEPS, REPLIES } from "../lib/labels.js";
 
-const QUEUES = [["", "Everyone", "all"], ["ready", "To approve", "ready"], ["needs_fix", "Needs a fix", "needs_fix"], ["approved", "Approved", "approved"]];
+const QUEUES = [
+  ["", "Everyone", "all"], ["ready", "To approve", "ready"], ["needs_fix", "Needs a fix", "needs_fix"], ["approved", "Approved", "approved"],
+  ["scheduled", "Scheduled", "scheduled"], ["sent", "Sent", "sent"], ["failed", "Not sent", "failed"], ["replied", "Replied", "replied"],
+];
 
 function OutreachRow({ row: { candidate, role, messages } }) {
+  const reply = findReply(messages);
   return (
     <tr className="border-t border-line align-top">
       <td className="px-4 py-3">
         <Link to={`/outreach/${messages[0]._id}`} className="font-medium hover:underline">
           {candidate?.name ?? "Removed person"}
         </Link>
+        {reply && <span className="ml-2"><Badge tone="accent">{REPLIES[reply.status]}</Badge></span>}
         <p className="text-muted">{role?.title}</p>
         <ul className="mt-2 grid gap-1 md:hidden">
           {messages.map(({ _id, step, state }) => (
@@ -114,6 +122,7 @@ export function OutreachPage() {
         <h1 className="text-xl font-semibold tracking-tight">Outreach</h1>
         <p className="text-muted">Nothing goes out before you approve it.</p>
       </header>
+      <SendingBanner />
       {state?.skipped?.length > 0 && <SkippedPeople people={state.skipped} />}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label="Which emails to show" className="flex flex-wrap gap-1">
