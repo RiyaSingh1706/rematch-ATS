@@ -5,6 +5,7 @@ export const EXCLUDED_REASONS = {
   do_not_contact: "Asked us not to contact them",
   consent_withdrawn: "Took back their consent",
   consent_expired: "Consent has expired",
+  asked_to_wait: "Asked us to come back later",
   recently_contacted: "Contacted recently",
   conduct: "Conduct concern on record",
   already_hired: "Already hired",
@@ -17,10 +18,11 @@ export const EXCLUDED_REASONS = {
  * Returns the first reason to leave them out, or null when they may take part.
  */
 export function findExclusion({ candidate, applications, roleId, cooldownDays = 90, now = new Date() }) {
-  const { doNotContact, consent, lastContactedAt } = candidate;
+  const { doNotContact, consent, lastContactedAt, contactAfter } = candidate;
   if (doNotContact) return "do_not_contact";
   if (consent?.status === "withdrawn") return "consent_withdrawn";
   if (consent?.expiresAt && consent.expiresAt <= now) return "consent_expired";
+  if (contactAfter && contactAfter > now) return "asked_to_wait";
   if (lastContactedAt && now - lastContactedAt < cooldownDays * DAY) return "recently_contacted";
 
   // Every application counts here, not only the latest one.

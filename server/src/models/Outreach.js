@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { OUTREACH_STATUSES, TONES } from "./constants.js";
+import { CANCEL_REASONS, OUTREACH_STATUSES, REPLIES, TONES } from "./constants.js";
 
 const { Schema } = mongoose;
 
@@ -26,10 +26,25 @@ const outreachSchema = new Schema(
 
     status: { type: String, enum: OUTREACH_STATUSES, default: "draft" },
     work: { type: String, enum: ["writing", "checking", null], default: null }, // what AI is doing now
-    problem: { code: String, message: String }, // why AI could not do it
+    problem: { code: String, message: String }, // why it could not be written, checked or sent
 
     approvedBy: { type: Schema.Types.ObjectId, ref: "User" },
     approvedAt: Date,
+
+    scheduledFor: Date, // when it goes out
+    // Set just before the email leaves and removed after. While it is there, nobody else may send this email.
+    sending: { jobId: Schema.Types.ObjectId, startedAt: Date },
+    sentAt: Date,
+    mailId: String, // the Message-ID, so a follow-up lands in the same conversation
+    previewUrl: String, // where to read it in a test inbox
+    cancelReason: { type: String, enum: CANCEL_REASONS },
+    reply: {
+      status: { type: String, enum: ["none", ...REPLIES], default: "none" },
+      note: String,
+      at: Date,
+      returnAt: Date, // "not now, ask me again after this day"
+    },
+
     // Anyone with this can opt the person out, so it is only ever shown inside the email itself.
     unsubscribeToken: { type: String, required: true, unique: true },
   },
@@ -39,5 +54,7 @@ const outreachSchema = new Schema(
 // Nobody gets the same email twice, also when someone clicks twice.
 outreachSchema.index({ roleId: 1, candidateId: 1, step: 1 }, { unique: true });
 outreachSchema.index({ updatedAt: -1 });
+outreachSchema.index({ candidateId: 1, status: 1 });
+outreachSchema.index({ status: 1, sentAt: -1 }); // for the daily limit
 
 export const Outreach = mongoose.model("Outreach", outreachSchema);

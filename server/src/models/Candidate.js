@@ -58,6 +58,7 @@ const candidateSchema = new Schema(
       expiresAt: Date,
     },
     lastContactedAt: Date,
+    contactAfter: Date, // they said "not now", and asked us to come back after this day
     tags: [{ type: String, trim: true, lowercase: true }],
 
     // Kept aside for the evaluation in module 9, so we never tune on these people.

@@ -34,3 +34,8 @@ export const DISMISS_REASONS = ["wrong_skills", "too_senior", "too_junior", "loc
 export const TONES = ["warm", "direct", "brief"];
 
 export const OUTREACH_STATUSES = ["draft", "approved", "scheduled", "sent", "failed", "cancelled"];
+
+export const REPLIES = ["interested", "not_now", "declined"];
+
+// Why an email will not go out: we stopped it, they answered, they used the link, or we blocked contact.
+export const CANCEL_REASONS = ["recruiter", "reply", "opt_out", "do_not_contact"];

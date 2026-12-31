@@ -3,6 +3,8 @@ import { z } from "zod";
 
 dotenv.config({ quiet: true });
 
+const optionalEmail = z.union([z.literal(""), z.email("should be only an email address")]).default("");
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().int().positive().default(5000),
@@ -18,6 +20,16 @@ const schema = z.object({
   // The name in every email. It can stay empty until you write the first one.
   COMPANY_NAME: z.string().trim().max(80).default(""),
   COOLDOWN_DAYS: z.coerce.number().int().min(0).default(90), // days before we may contact someone again
+
+  // Email. The app also starts without these, but then nothing can be sent.
+  SEND_MODE: z.enum(["test", "live"]).default("test"), // test = every email goes to TEST_INBOX
+  TEST_INBOX: optionalEmail,
+  SMTP_HOST: z.string().trim().default(""),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_USER: z.string().trim().default(""),
+  SMTP_PASS: z.string().default(""),
+  MAIL_FROM: optionalEmail,
+  DAILY_SEND_LIMIT: z.coerce.number().int().min(1).default(50),
 });
 
 const result = schema.safeParse(process.env);

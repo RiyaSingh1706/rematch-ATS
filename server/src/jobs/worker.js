@@ -4,6 +4,7 @@ import { BackgroundJob } from "../models/BackgroundJob.js";
 import { readResume } from "./readResume.js";
 import { MAX_ATTEMPTS, waitBeforeRetry, willRetry } from "./retries.js";
 import { noteMatchProblem, runMatch } from "./runMatch.js";
+import { noteSendProblem, sendEmail } from "./sendEmail.js";
 import { suggestBlocker } from "./suggestBlocker.js";
 import { checkMessages, noteOutreachProblem, writeMessages } from "./writeOutreach.js";
 
@@ -13,12 +14,14 @@ const HANDLERS = {
   run_match: runMatch,
   write_outreach: writeMessages,
   check_outreach: checkMessages,
+  send_email: sendEmail,
 };
 // Called when a job did not work, for jobs that keep their own status.
 const ON_PROBLEM = {
   run_match: noteMatchProblem,
   write_outreach: noteOutreachProblem,
   check_outreach: noteOutreachProblem,
+  send_email: noteSendProblem,
 };
 
 const SECOND = 1000;
