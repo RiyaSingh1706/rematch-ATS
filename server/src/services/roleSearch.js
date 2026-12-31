@@ -30,7 +30,7 @@ export async function getRoleEmbedding(role) {
 // Splits everyone into people who may take part, and counts of who may not and why.
 async function checkEveryone(role, now) {
   const [candidates, applications] = await Promise.all([
-    Candidate.find({}, "doNotContact consent lastContactedAt").lean(),
+    Candidate.find({}, "doNotContact consent lastContactedAt contactAfter").lean(),
     Application.find({}, "candidateId jobId outcome blocker.type").lean(),
   ]);
   const byCandidate = Map.groupBy(applications, ({ candidateId }) => String(candidateId));

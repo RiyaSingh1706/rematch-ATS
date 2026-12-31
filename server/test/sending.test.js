@@ -63,6 +63,13 @@ describe("the email that leaves", () => {
     expect(build().list.unsubscribe.url).toBe(link);
   });
 
+  test("the opt-out link can be clicked, and typed HTML stays plain text", () => {
+    const { html } = build({ message: { ...message, body: "Hi <b>Asha</b>,\n\nR&D & more" } });
+    expect(html).toContain('<a href="http://localhost:5173/opt-out/tok" target="_blank">');
+    expect(html).toContain("Hi &lt;b&gt;Asha&lt;/b&gt;,</p>");
+    expect(html).toContain("R&amp;D &amp; more");
+  });
+
   test("a follow-up belongs to the conversation of the first email", () => {
     expect(build()).not.toHaveProperty("inReplyTo");
     expect(build({ firstMailId: "<first@x>" })).toMatchObject({ inReplyTo: "<first@x>", references: ["<first@x>"] });
