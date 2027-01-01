@@ -2,6 +2,7 @@ import { estimateYearsNow } from "../matching/experience.js";
 import { latestApplication } from "../matching/pastSignal.js";
 import { buildCandidates, REFERENCE_DATE } from "../seed/buildCandidates.js";
 import { hashText } from "../services/candidateText.js";
+import { FIRST_ROUND } from "./rounds.js";
 
 // "Today" for the evaluation. With the real date, years and scores would slowly change.
 export const EVALUATION_DATE = REFERENCE_DATE;
@@ -24,10 +25,11 @@ export const getEvaluationPeople = () => getSeedPool().filter(({ candidate }) =>
  * What the person who grades may see: work and history, and nothing about who somebody is.
  * It also has no score. The order is mixed but always the same, so nobody can guess groups from it.
  */
-export function listPeopleToGrade(roleKey) {
+export function listPeopleToGrade(roleKey, round) {
+  const mix = round === FIRST_ROUND ? roleKey : `${round}${roleKey}`; // another order in each round
   return getEvaluationPeople()
     .map(({ candidate, applications }) => ({ candidate, last: latestApplication(applications) }))
-    .toSorted((a, b) => (hashText(roleKey + a.candidate._id) < hashText(roleKey + b.candidate._id) ? -1 : 1))
+    .toSorted((a, b) => (hashText(mix + a.candidate._id) < hashText(mix + b.candidate._id) ? -1 : 1))
     .map(({ candidate: { _id, currentTitle, location, profile, resume }, last }, i) => ({
       candidateId: _id,
       number: i + 1,

@@ -105,6 +105,8 @@ The tests never call Gemini. To check your real key, run `python -m app.try_gemi
 
 The Evaluation page compares our ranking with a keyword search and a search by meaning, on 5 roles and 30 made-up people who were set aside from the start. A person grades everyone first, without names or scores, and the results stay hidden until all 150 grades are there.
 
+The grading was done in two rounds by the same person. Round 1 looked at skills only. Round 2 also counts years of experience and what happened last time. Round 2 used the same people and started after the results of round 1 were known, so it is weaker proof. The page shows both.
+
 Your grades live in the database. To keep them in the repository, or to load them into a new database:
 
 ```

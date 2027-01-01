@@ -16,6 +16,7 @@ import { Outreach } from "./models/Outreach.js";
 import { Role } from "./models/Role.js";
 import { RoleMatch } from "./models/RoleMatch.js";
 import { User } from "./models/User.js";
+import { addRoundToOldGrades } from "./services/evaluationRounds.js";
 
 try {
   await connectDatabase();
@@ -26,6 +27,7 @@ try {
 }
 
 try {
+  await addRoundToOldGrades();
   // Creates the collections and waits until their indexes are ready.
   await Promise.all(
     [

@@ -30,7 +30,8 @@ async function findLost(role, queryVector, ids, grades) {
  */
 export async function runEvaluation(job) {
   const { runId } = job.payload;
-  if (!(await EvaluationRun.exists({ _id: runId }))) throw new AppError(404, "RUN_NOT_FOUND", "This run does not exist any more.");
+  const run = await EvaluationRun.findById(runId, "round").lean();
+  if (!run) throw new AppError(404, "RUN_NOT_FOUND", "This run does not exist any more.");
   await updateRun(runId, { $set: { status: "running", isWaiting: false, startedAt: new Date() }, $unset: { error: 1 } });
 
   const people = getEvaluationPeople();
@@ -42,7 +43,7 @@ export async function runEvaluation(job) {
   const ranked = [];
   let notReadByAi = 0;
   for (const [i, role] of EVALUATION_ROLES.entries()) {
-    const grades = await getGrades(role.key);
+    const grades = await getGrades(role.key, run.round);
     const similarity = new Map(ids.map((id, n) => [id, cosineSimilarity(roleVectors[i], personVectors[n])]));
     const keywords = scoreKeywords(buildRoleText(role), documents);
     const { evidence } = await readEvidence(role, people.map(({ candidate }) => candidate));
@@ -62,7 +63,7 @@ export async function runEvaluation(job) {
   }
 
   const report = buildReport(ranked, people);
-  const before = await EvaluationRun.findOne({ status: "done" }, "report.fingerprint").sort({ createdAt: -1 }).lean();
+  const before = await EvaluationRun.findOne({ round: run.round, status: "done" }, "report.fingerprint").sort({ createdAt: -1 }).lean();
   await updateRun(runId, {
     status: "done",
     report,

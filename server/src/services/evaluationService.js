@@ -1,4 +1,5 @@
 import { getEvaluationPeople, listPeopleToGrade } from "../evaluation/people.js";
+import { CURRENT_ROUND, FIRST_ROUND } from "../evaluation/rounds.js";
 import { EVALUATION_ROLES, findEvaluationRole } from "../evaluation/roles.js";
 import { AppError } from "../middleware/errors.js";
 import { BackgroundJob } from "../models/BackgroundJob.js";
@@ -18,22 +19,23 @@ function findRole(key) {
   return role;
 }
 
-// Whoever has seen the results can not grade fairly any more, so from the first run on nothing changes.
-const isLocked = async () => Boolean(await EvaluationRun.exists({ status: { $in: [...UNFINISHED, "done"] } }));
+// Nobody may change a grade after seeing its result, so from the first run of a round on they stay.
+const isLocked = async () => Boolean(await EvaluationRun.exists({ round: CURRENT_ROUND, status: { $in: [...UNFINISHED, "done"] } }));
 
-/** The grades of one role, as a Map from candidate id to grade. */
-export async function getGrades(roleKey) {
-  const grades = await EvaluationGrade.find({ roleKey }, "candidateId grade").lean();
+/** The grades of one role in one round, as a Map from candidate id to grade. */
+export async function getGrades(roleKey, round = CURRENT_ROUND) {
+  const grades = await EvaluationGrade.find({ round, roleKey }, "candidateId grade").lean();
   return new Map(grades.map(({ candidateId, grade }) => [String(candidateId), grade]));
 }
 
-/** How far the grading is. */
-export async function getGradingProgress() {
+/** How far the grading of a round is. */
+export async function getGradingProgress(round = CURRENT_ROUND) {
   const perRole = getEvaluationPeople().length;
-  const counts = await EvaluationGrade.aggregate([{ $group: { _id: "$roleKey", count: { $sum: 1 } } }]);
+  const counts = await EvaluationGrade.aggregate([{ $match: { round } }, { $group: { _id: "$roleKey", count: { $sum: 1 } } }]);
   const graded = new Map(counts.map(({ _id, count }) => [_id, count]));
   const roles = EVALUATION_ROLES.map(({ key, title }) => ({ key, title, graded: graded.get(key) ?? 0, total: perRole }));
   return {
+    round,
     roles,
     graded: roles.reduce((sum, role) => sum + role.graded, 0),
     total: perRole * roles.length,
@@ -46,8 +48,9 @@ export async function getPeopleToGrade(roleKey) {
   const { weights, _id, ...role } = findRole(roleKey);
   const grades = await getGrades(roleKey);
   return {
+    round: CURRENT_ROUND,
     role,
-    items: listPeopleToGrade(roleKey).map((person) => ({ ...person, grade: grades.get(person.candidateId) ?? null })),
+    items: listPeopleToGrade(roleKey, CURRENT_ROUND).map((person) => ({ ...person, grade: grades.get(person.candidateId) ?? null })),
     isLocked: await isLocked(),
   };
 }
@@ -60,7 +63,7 @@ export async function saveGrade(roleKey, candidateId, grade) {
   if (await isLocked()) {
     throw new AppError(409, "GRADES_LOCKED", "The results have been shown, so the grades can not change any more.");
   }
-  await EvaluationGrade.updateOne({ roleKey, candidateId }, { grade }, { upsert: true });
+  await EvaluationGrade.updateOne({ round: CURRENT_ROUND, roleKey, candidateId }, { grade }, { upsert: true });
   return { roleKey, candidateId, grade };
 }
 
@@ -72,7 +75,7 @@ export async function startEvaluation() {
   }
   let run;
   try {
-    run = await EvaluationRun.create({ progress: { done: 0, total: EVALUATION_ROLES.length } });
+    run = await EvaluationRun.create({ round: CURRENT_ROUND, progress: { done: 0, total: EVALUATION_ROLES.length } });
   } catch (err) {
     if (err.code !== DUPLICATE) throw err;
     return EvaluationRun.findOne({ status: { $in: UNFINISHED } }).lean();
@@ -86,13 +89,24 @@ export async function startEvaluation() {
   return run;
 }
 
-/** The newest run, and the newest one with results. They differ while a new run is busy or after it failed. */
+const findFinished = (round) => EvaluationRun.findOne({ round, status: "done" }).sort({ createdAt: -1 }).lean();
+
+/**
+ * The newest run of this round, and the newest one with results. They differ while a new run is busy or after
+ * it failed. "earlier" has the averages of round 1. It only comes together with results of this round,
+ * and until then "hasEarlier" just says that they exist, so nobody grades with old results in mind.
+ */
 export async function getLatestEvaluation() {
-  const run = await EvaluationRun.findOne().sort({ createdAt: -1 }).lean();
-  const finished = run?.status === "done" ? run : await EvaluationRun.findOne({ status: "done" }).sort({ createdAt: -1 }).lean();
-  if (!run) return { run: null, finished: null };
-  const { report, ...status } = run;
-  return { run: status, finished };
+  const [run, finished, first] = await Promise.all([
+    EvaluationRun.findOne({ round: CURRENT_ROUND }, "-report").sort({ createdAt: -1 }).lean(),
+    findFinished(CURRENT_ROUND),
+    findFinished(FIRST_ROUND),
+  ]);
+  const earlier = finished && first && {
+    finishedAt: first.finishedAt,
+    methods: first.report.methods.map(({ roles, ...averages }) => averages),
+  };
+  return { run, finished, earlier, hasEarlier: Boolean(first) };
 }
 
 /** Embeds each text once and keeps it. Returns the embeddings in the same order as the texts. */

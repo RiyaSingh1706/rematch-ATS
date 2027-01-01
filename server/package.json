@@ -15,7 +15,8 @@
     "create-indexes": "node src/scripts/createIndexes.js",
     "search": "node src/scripts/searchCandidates.js",
     "calibrate": "node src/scripts/calibrate.js",
-    "try-match": "node src/scripts/tryMatch.js"
+    "try-match": "node src/scripts/tryMatch.js",
+    "grades": "node src/scripts/grades.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

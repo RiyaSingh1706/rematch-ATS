@@ -6,6 +6,7 @@ const { Schema } = mongoose;
 const evaluationRunSchema = new Schema(
   {
     slot: { type: String, default: "only" }, // the same for every run, for the index below
+    round: { type: Number, required: true }, // whose grades it used
     status: { type: String, enum: ["queued", "running", "done", "failed"], default: "queued" },
     isWaiting: { type: Boolean, default: false }, // AI was busy, and we try again soon
     progress: { done: { type: Number, default: 0 }, total: { type: Number, default: 0 } }, // in roles

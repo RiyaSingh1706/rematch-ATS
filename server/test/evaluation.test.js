@@ -68,19 +68,25 @@ describe("the evaluation set", () => {
   });
 
   it("shows the grader no name, contact details, college or score", () => {
-    const text = JSON.stringify(listPeopleToGrade("backend"));
+    const text = JSON.stringify(listPeopleToGrade("backend", 1));
     for (const { candidate } of getEvaluationPeople()) {
       for (const secret of [candidate.name, candidate.email, candidate.phone, candidate.profile.education[0].split(", ")[1]]) {
         expect(text).not.toContain(secret);
       }
     }
-    expect(Object.keys(listPeopleToGrade("backend")[0])).not.toContain("fit");
+    expect(Object.keys(listPeopleToGrade("backend", 1)[0])).not.toContain("fit");
   });
 
   it("keeps the same order every time, and another one for each role", () => {
-    const order = (key) => listPeopleToGrade(key).map(({ candidateId }) => candidateId);
+    const order = (key, round = 1) => listPeopleToGrade(key, round).map(({ candidateId }) => candidateId);
     expect(order("backend")).toEqual(order("backend"));
     expect(order("backend")).not.toEqual(order("data"));
+  });
+
+  it("shows the same people in another order in round 2", () => {
+    const order = (round) => listPeopleToGrade("backend", round).map(({ candidateId }) => candidateId);
+    expect(order(2)).not.toEqual(order(1));
+    expect(order(2).toSorted()).toEqual(order(1).toSorted());
   });
 });
 
