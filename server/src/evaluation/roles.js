@@ -1,5 +1,38 @@
 const LAKH = 100_000;
 
+// A few words for the grader, who can not know every tool. They are not used for any ranking.
+const EXPLAINED = {
+  "Node.js services in production": "Server code written in JavaScript",
+  "PostgreSQL, including slow queries": "A database with tables. Also called Postgres",
+  "Redis for caching": "Keeps often used data in memory, so pages load fast",
+  "Docker": "Packs an app in a container, so it runs the same everywhere",
+  "Kafka or another event queue": "Passes messages between services, so slow work can wait",
+  "AWS": "Amazon's cloud: servers, files (S3) and databases",
+  "React in production": "Building screens from components",
+  "TypeScript in daily work": "JavaScript with types",
+  "Modern CSS": "Layout and styles, for phones and large screens",
+  "Automated tests with Jest": "Code that checks other code",
+  "Accessibility": "Works with a keyboard and a screen reader",
+  "Web performance": "Pages that load fast",
+  "Python data pipelines": "Scripts that clean, join and move data",
+  "Strong SQL": "Questions to a database, such as joins",
+  "Scheduling jobs with Airflow": "Runs jobs in the right order, every night for example",
+  "Spark": "Handles data that is too big for one computer",
+  "dbt": "Keeps the data models of a warehouse in order, with tests",
+  "Streaming with Kafka": "Data that arrives live, not once a night",
+  "Kubernetes in production": "Runs and restarts many containers. EKS is Amazon's version",
+  "Terraform": "Describes servers and networks as code",
+  "CI/CD pipelines": "Tests and releases every change automatically",
+  "Monitoring with Prometheus": "Measures services and sends alerts",
+  "Leading incident response": "In charge when something is down",
+  "User research": "Talking with users before building",
+  "A/B testing": "Showing two versions and keeping the better one",
+  "Product analytics": "Learning from numbers about what users do",
+  "Roadmapping": "Deciding what gets built, and when",
+  "SQL": "Getting numbers from a database",
+  "Pricing": "Deciding what customers pay",
+};
+
 const must = (label, canonical, weight = 2) => ({ label, canonical, kind: "must", weight });
 const nice = (label, canonical, weight = 1) => ({ label, canonical, kind: "nice", weight });
 
@@ -11,7 +44,7 @@ function defineRole({ key, pay, requirements, ...role }) {
     compMin: pay[0] * LAKH,
     compMax: pay[1] * LAKH,
     currency: "INR",
-    requirements: requirements.map((requirement, i) => ({ id: `${key}-${i + 1}`, ...requirement })),
+    requirements: requirements.map((requirement, i) => ({ id: `${key}-${i + 1}`, ...requirement, explained: EXPLAINED[requirement.label] })),
   };
 }
 

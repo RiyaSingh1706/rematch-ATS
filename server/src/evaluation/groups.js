@@ -1,6 +1,3 @@
-import { latestApplication } from "../matching/pastSignal.js";
-import { STAGES } from "../models/constants.js";
-
 const YEARS = ["Under 3 years", "3 to 6 years", "6 to 9 years", "Over 9 years"];
 
 function yearsGroup(years) {
@@ -14,9 +11,8 @@ const GROUPS = {
   city: ({ candidate }) => candidate.location,
   college: ({ candidate }) => candidate.profile.education[0].split(", ")[1],
   years: ({ candidate }) => yearsGroup(candidate.profile.totalYears),
-  stage: ({ applications }) => latestApplication(applications).stageReached,
 };
-const FIXED_ORDER = { years: YEARS, stage: STAGES };
+const FIXED_ORDER = { years: YEARS };
 
 /**
  * Compares who we looked at with who reached the top 10. "topOrders" has one list for each role.

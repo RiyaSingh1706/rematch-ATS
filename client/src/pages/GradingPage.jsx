@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { BackLink } from "../components/BackLink.jsx";
 import { Button } from "../components/Button.jsx";
 import { buttonStyles } from "../components/buttonStyles.js";
 import { ErrorState, Skeleton } from "../components/States.jsx";
+import { GradingRule } from "../features/evaluation/GradingRule.jsx";
 import { PersonToGrade } from "../features/evaluation/PersonToGrade.jsx";
 import { useGradingProgress, usePeopleToGrade, useSaveGrade } from "../features/evaluation/queries.js";
 import { RoleToGrade } from "../features/evaluation/RoleToGrade.jsx";
 import { GRADES } from "../lib/labels.js";
 
 const MEANING = {
-  3: "I would contact them first",
-  2: "Worth a message",
+  3: "I would interview them first",
+  2: "Worth an interview",
   1: "Only if there is nobody better",
   0: "Not for this role",
 };
@@ -76,7 +77,9 @@ function WhatIsNext({ roleKey }) {
 
 function Grading({ roleKey, role, items, isLocked }) {
   const firstOpen = items.findIndex(({ grade }) => grade == null);
-  const [index, setIndex] = useState(Math.max(firstOpen, 0));
+  const [search] = useSearchParams(); // ?person=12 comes from a name on the evaluation page
+  const asked = items.findIndex(({ number }) => number === Number(search.get("person")));
+  const [index, setIndex] = useState(asked >= 0 ? asked : Math.max(firstOpen, 0));
   const save = useSaveGrade(roleKey);
   const person = items[index];
   const last = items.length - 1;
@@ -109,6 +112,7 @@ function Grading({ roleKey, role, items, isLocked }) {
       {!isLocked && firstOpen === -1 && <WhatIsNext roleKey={roleKey} />}
       <div className="grid items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <div className="grid gap-4 lg:sticky lg:top-4">
+          <GradingRule />
           <RoleToGrade role={role} />
           <Overview items={items} index={index} onGo={setIndex} />
         </div>
@@ -127,7 +131,7 @@ function Grading({ roleKey, role, items, isLocked }) {
   );
 }
 
-/** Grades 30 people for one role, one at a time, before anybody has seen a result. */
+/** Grades 20 people for one role, one at a time, before anybody has seen a result. */
 export function GradingPage() {
   const { roleKey } = useParams();
   const { data, error, isPending, refetch } = usePeopleToGrade(roleKey);
@@ -143,8 +147,8 @@ export function GradingPage() {
       <title>{`Grade: ${data?.role.title ?? "role"} · Rematch`}</title>
       <BackLink to="/evaluation">Evaluation</BackLink>
       <header className="mt-4 mb-4">
-        <h1 className="text-xl font-semibold tracking-tight">How well does each person fit?</h1>
-        <p className="text-muted">Decide for yourself, the way a recruiter would. All of these people are made up.</p>
+        <h1 className="text-xl font-semibold tracking-tight">Can they do this job?</h1>
+        <p className="text-muted">Look at the work and the years. All of these people are made up.</p>
       </header>
       {renderContent()}
     </>

@@ -1,5 +1,5 @@
-import { getEvaluationPeople, listPeopleToGrade } from "../evaluation/people.js";
-import { CURRENT_ROUND, FIRST_ROUND } from "../evaluation/rounds.js";
+import { getPeopleFor, listPeopleToGrade } from "../evaluation/people.js";
+import { CURRENT_ROUND, EARLIER_ROUNDS } from "../evaluation/rounds.js";
 import { EVALUATION_ROLES, findEvaluationRole } from "../evaluation/roles.js";
 import { AppError } from "../middleware/errors.js";
 import { BackgroundJob } from "../models/BackgroundJob.js";
@@ -12,6 +12,7 @@ import { hashText } from "./candidateText.js";
 
 const DUPLICATE = 11000;
 const BATCH_SIZE = 20;
+const PEOPLE_BEFORE = 30; // for each role, in rounds 1 and 2
 
 function findRole(key) {
   const role = findEvaluationRole(key);
@@ -30,35 +31,39 @@ export async function getGrades(roleKey, round = CURRENT_ROUND) {
 
 /** How far the grading of a round is. */
 export async function getGradingProgress(round = CURRENT_ROUND) {
-  const perRole = getEvaluationPeople().length;
   const counts = await EvaluationGrade.aggregate([{ $match: { round } }, { $group: { _id: "$roleKey", count: { $sum: 1 } } }]);
   const graded = new Map(counts.map(({ _id, count }) => [_id, count]));
-  const roles = EVALUATION_ROLES.map(({ key, title }) => ({ key, title, graded: graded.get(key) ?? 0, total: perRole }));
+  const roles = EVALUATION_ROLES.map(({ key, title }) => ({
+    key,
+    title,
+    graded: graded.get(key) ?? 0,
+    total: round === CURRENT_ROUND ? getPeopleFor(key).length : PEOPLE_BEFORE,
+  }));
   return {
     round,
     roles,
     graded: roles.reduce((sum, role) => sum + role.graded, 0),
-    total: perRole * roles.length,
+    total: roles.reduce((sum, { total }) => sum + total, 0),
     isLocked: await isLocked(),
   };
 }
 
-/** One role and the 30 people to grade for it. It never says anything about a score. */
+/** One role and the people to grade for it. It never says anything about a score. */
 export async function getPeopleToGrade(roleKey) {
   const { _id, ...role } = findRole(roleKey);
   const grades = await getGrades(roleKey);
   return {
     round: CURRENT_ROUND,
     role,
-    items: listPeopleToGrade(roleKey, CURRENT_ROUND).map((person) => ({ ...person, grade: grades.get(person.candidateId) ?? null })),
+    items: listPeopleToGrade(roleKey).map((person) => ({ ...person, grade: grades.get(person.candidateId) ?? null })),
     isLocked: await isLocked(),
   };
 }
 
 export async function saveGrade(roleKey, candidateId, grade) {
   findRole(roleKey);
-  if (!getEvaluationPeople().some(({ candidate }) => candidate._id === candidateId)) {
-    throw new AppError(404, "CANDIDATE_NOT_FOUND", "This person is not part of the evaluation.");
+  if (!getPeopleFor(roleKey).some(({ candidate }) => candidate._id === candidateId)) {
+    throw new AppError(404, "CANDIDATE_NOT_FOUND", "This person is not graded for this role.");
   }
   if (await isLocked()) {
     throw new AppError(409, "GRADES_LOCKED", "The results have been shown, so the grades can not change any more.");
@@ -93,20 +98,20 @@ const findFinished = (round) => EvaluationRun.findOne({ round, status: "done" })
 
 /**
  * The newest run of this round, and the newest one with results. They differ while a new run is busy or after
- * it failed. "earlier" has the averages of round 1. It only comes together with results of this round,
- * and until then "hasEarlier" just says that they exist, so nobody grades with old results in mind.
+ * it failed. "earlier" has the averages of rounds 1 and 2. It only comes together with results of this round,
+ * so nobody grades with old results in mind.
  */
 export async function getLatestEvaluation() {
-  const [run, finished, first] = await Promise.all([
+  const [run, finished, ...before] = await Promise.all([
     EvaluationRun.findOne({ round: CURRENT_ROUND }, "-report").sort({ createdAt: -1 }).lean(),
     findFinished(CURRENT_ROUND),
-    findFinished(FIRST_ROUND),
+    ...EARLIER_ROUNDS.map(findFinished),
   ]);
-  const earlier = finished && first && {
-    finishedAt: first.finishedAt,
-    methods: first.report.methods.map(({ roles, ...averages }) => averages),
-  };
-  return { run, finished, earlier, hasEarlier: Boolean(first) };
+  const earlier = before.filter(Boolean).map(({ round, report }) => ({
+    round,
+    ndcg10: Object.fromEntries(report.methods.map(({ key, ndcg10 }) => [key, ndcg10])),
+  }));
+  return { run, finished, earlier: finished ? earlier : [] };
 }
 
 /** Embeds each text once and keeps it. Returns the embeddings in the same order as the texts. */

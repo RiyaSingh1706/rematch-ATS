@@ -4,6 +4,7 @@ import {
   average, countRelevant, falsePositivesAt, isRelevant, ndcgAt, precisionAt, recallAt,
 } from "./metrics.js";
 import { METHODS } from "./methods.js";
+import { listPeopleToGrade } from "./people.js";
 
 const TOP = 10;
 const FIRST = 5;
@@ -15,25 +16,21 @@ const measure = (order, grades) => ({
   falsePositives: falsePositivesAt(TOP, order, grades),
 });
 
-// Who comes into the top 10 and who falls out of it when we rank in another way.
-function compareTop(full, other) {
-  const [before, after] = [full.slice(0, TOP), other.slice(0, TOP)];
-  return { enters: after.filter((id) => !before.includes(id)), leaves: before.filter((id) => !after.includes(id)) };
-}
-
 /** Where our own ranking disagrees most with the grades: good people too low, and wrong people too high. */
 function findMistakes({ role, orders, results, grades }) {
-  return orders.full.flatMap((id, i) => {
+  return orders.rematch.flatMap((id, i) => {
     const rank = i + 1;
     const grade = grades.get(id);
     const isMissed = isRelevant(grades, id) && rank > TOP;
     const isWrong = !isRelevant(grades, id) && rank <= FIRST;
     if (!isMissed && !isWrong) return [];
-    const { fit, scores, blockerCheck, evidence } = results.get(id);
+    const { fit, scores, evidence } = results.get(id);
     const verdicts = new Map(evidence.map(({ requirementId, verdict }) => [requirementId, verdict]));
+    const mustsWith = (verdict) => role.requirements.filter((r) => r.kind === "must" && verdicts.get(r.id) === verdict).map((r) => r.label);
     return [{
-      roleKey: role.key, candidateId: id, kind: isMissed ? "missed" : "wrong", rank, grade, fit, scores, blockerCheck,
-      missing: role.requirements.filter((r) => r.kind === "must" && verdicts.get(r.id) === "not_evidenced").map((r) => r.label),
+      roleKey: role.key, candidateId: id, kind: isMissed ? "missed" : "wrong", rank, grade, fit, scores,
+      missing: mustsWith("not_evidenced"),
+      onlyListed: mustsWith("listed"),
       // A great person on place 30 is a worse mistake than a good one on place 11.
       size: isMissed ? grade * (rank - TOP) : (2 - grade) * (FIRST + 1 - rank),
     }];
@@ -43,9 +40,10 @@ function findMistakes({ role, orders, results, grades }) {
 /**
  * Turns the rankings into the numbers on the evaluation page. No AI, no database and no clock,
  * so the same rankings and grades always give the same report.
- * ranked: [{ role, orders, results, grades, lost, identityChanges }], one for each role.
+ * ranked: [{ role, people, orders, results, grades, identityChanges }], one for each role.
  */
-export function buildReport(ranked, people) {
+export function buildReport(ranked) {
+  const everyone = ranked.flatMap(({ people }) => people);
   const methods = METHODS.map((key) => {
     const roles = ranked.map(({ role, orders, grades }) => ({ roleKey: role.key, ...measure(orders[key], grades) }));
     return {
@@ -60,22 +58,24 @@ export function buildReport(ranked, people) {
 
   return {
     methods,
-    roles: ranked.map(({ role, orders, grades, lost }) => ({
+    roles: ranked.map(({ role, people, grades }) => ({
       key: role.key,
       title: role.title,
+      people: people.length,
       relevant: countRelevant(grades),
       chance: countRelevant(grades) / people.length, // Precision@5 of somebody who picks at random
-      lost,
-      noHistory: compareTop(orders.full, orders.no_history),
-      noOpinion: compareTop(orders.full, orders.no_opinion),
     })),
     mistakes: ranked.flatMap(findMistakes).toSorted((a, b) => b.size - a.size || a.rank - b.rank),
-    groups: compareGroups(people, ranked.map(({ orders }) => orders.full.slice(0, TOP))),
+    groups: compareGroups(everyone, ranked.map(({ orders }) => orders.rematch.slice(0, TOP))),
     identity: {
-      checked: ranked.length * people.length,
+      checked: everyone.length,
       changed: ranked.reduce((sum, { identityChanges }) => sum + identityChanges, 0),
     },
-    people: people.map(({ candidate: { _id, name, currentTitle } }) => ({ _id, name, currentTitle })),
+    // The numbers are the ones the grader saw, so everyone can be looked up on the grading page.
+    people: ranked.flatMap(({ role, people }) => {
+      const numbers = new Map(listPeopleToGrade(role.key).map(({ candidateId, number }) => [candidateId, number]));
+      return people.map(({ candidate: { _id, name } }) => ({ _id, name, roleKey: role.key, number: numbers.get(_id) }));
+    }),
     // Two runs with the same fingerprint gave exactly the same rankings from the same grades.
     fingerprint: hashText(JSON.stringify(ranked.map(({ orders, grades }) => [orders, [...grades].toSorted()]))),
   };

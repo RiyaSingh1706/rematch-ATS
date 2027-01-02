@@ -4,9 +4,11 @@ import { compareGroups } from "../src/evaluation/groups.js";
 import { scoreKeywords } from "../src/evaluation/keywordSearch.js";
 import { METHODS, rankWithEveryMethod } from "../src/evaluation/methods.js";
 import { average, falsePositivesAt, ndcgAt, precisionAt, recallAt } from "../src/evaluation/metrics.js";
-import { getEvaluationPeople, getSeedPool, listPeopleToGrade } from "../src/evaluation/people.js";
+import { getEvaluationPeople, getPeopleFor, getSearchTexts, listPeopleToGrade } from "../src/evaluation/people.js";
 import { buildReport } from "../src/evaluation/report.js";
 import { EVALUATION_ROLES } from "../src/evaluation/roles.js";
+import { buildCandidates } from "../src/seed/buildCandidates.js";
+import { hashText } from "../src/services/candidateText.js";
 import { canonicalSkill, skillFamily } from "../src/matching/skills.js";
 
 const grades = new Map([["a", 3], ["b", 0], ["c", 2], ["d", 1], ["e", 2], ["f", 0]]);
@@ -55,9 +57,21 @@ describe("keyword search", () => {
 });
 
 describe("the evaluation set", () => {
-  it("has 5 roles and the 30 reserved people", () => {
-    expect(EVALUATION_ROLES).toHaveLength(5);
-    expect(getEvaluationPeople()).toHaveLength(30);
+  it("has 5 roles with 20 people each", () => {
+    expect(EVALUATION_ROLES.map(({ key }) => getPeopleFor(key).length)).toEqual([20, 20, 20, 20, 20]);
+    expect(new Set(getEvaluationPeople().map(({ candidate }) => candidate._id)).size).toBe(100);
+  });
+
+  // The grades belong to exactly these people. If this fails, the change belongs in a new round.
+  it("still has the people who were fixed before the grading", () => {
+    expect(hashText(JSON.stringify(getEvaluationPeople())).slice(0, 16)).toBe("c78ba669df45aac9");
+  });
+
+  it("has nobody from the normal pool", () => {
+    const pool = new Set(buildCandidates().flatMap(({ candidate }) => [candidate._id, candidate.name, candidate.searchText]));
+    for (const { candidate } of getEvaluationPeople()) {
+      expect([candidate._id, candidate.name, candidate.searchText].some((value) => pool.has(value))).toBe(false);
+    }
   });
 
   it("uses skills that the engine knows", () => {
@@ -68,76 +82,72 @@ describe("the evaluation set", () => {
   });
 
   it("shows the grader no name, contact details, college or score", () => {
-    const text = JSON.stringify(listPeopleToGrade("backend", 1));
-    for (const { candidate } of getEvaluationPeople()) {
+    const text = JSON.stringify(listPeopleToGrade("backend"));
+    for (const { candidate } of getPeopleFor("backend")) {
       for (const secret of [candidate.name, candidate.email, candidate.phone, candidate.profile.education[0].split(", ")[1]]) {
         expect(text).not.toContain(secret);
       }
     }
-    expect(Object.keys(listPeopleToGrade("backend", 1)[0])).not.toContain("fit");
+    expect(Object.keys(listPeopleToGrade("backend")[0])).not.toContain("fit");
   });
 
-  it("keeps the same order every time, and another one for each role", () => {
-    const order = (key, round = 1) => listPeopleToGrade(key, round).map(({ candidateId }) => candidateId);
-    expect(order("backend")).toEqual(order("backend"));
-    expect(order("backend")).not.toEqual(order("data"));
-  });
-
-  it("shows the same people in another order in round 2", () => {
-    const order = (round) => listPeopleToGrade("backend", round).map(({ candidateId }) => candidateId);
-    expect(order(2)).not.toEqual(order(1));
-    expect(order(2).toSorted()).toEqual(order(1).toSorted());
+  it("keeps the same order every time, and does not show how the people were made", () => {
+    const order = listPeopleToGrade("backend").map(({ candidateId }) => candidateId);
+    expect(listPeopleToGrade("backend").map(({ candidateId }) => candidateId)).toEqual(order);
+    expect(order).not.toEqual(getPeopleFor("backend").map(({ candidate }) => candidate._id));
   });
 });
 
 // Made-up similarities and grades. They only test that the sums work, and say nothing about the engine.
+const texts = getSearchTexts();
 function rankRole(role, n) {
-  const people = getEvaluationPeople();
-  const documents = getSeedPool().map(({ candidate }) => ({ id: candidate._id, text: candidate.searchText }));
+  const people = getPeopleFor(role.key);
   return {
     role,
+    people,
     grades: new Map(people.map(({ candidate }, i) => [candidate._id, (i + n) % 4])),
     ...rankWithEveryMethod({
       role,
       people,
       similarity: new Map(people.map(({ candidate }, i) => [candidate._id, 0.6 + ((i * 7 + n) % 30) / 200])),
-      keywords: scoreKeywords(role.title, documents),
+      keywords: scoreKeywords(role.title, texts),
       evidence: new Map(),
     }),
-    lost: [],
     identityChanges: 0,
   };
 }
 
 describe("the comparison", () => {
-  const people = getEvaluationPeople();
-  const report = buildReport(EVALUATION_ROLES.map(rankRole), people);
+  const report = buildReport(EVALUATION_ROLES.map(rankRole));
 
   it("ranks everyone once with every method", () => {
     const { orders } = rankRole(EVALUATION_ROLES[0], 0);
     expect(Object.keys(orders).sort()).toEqual([...METHODS].sort());
-    for (const order of Object.values(orders)) expect(new Set(order).size).toBe(30);
+    for (const order of Object.values(orders)) expect(new Set(order).size).toBe(20);
   });
 
   it("gives the same report every time", () => {
-    expect(buildReport(EVALUATION_ROLES.map(rankRole), people)).toEqual(report);
+    expect(buildReport(EVALUATION_ROLES.map(rankRole))).toEqual(report);
   });
 
   it("gets another fingerprint when one grade changes", () => {
     const ranked = EVALUATION_ROLES.map(rankRole);
-    const id = people[0].candidate._id;
-    ranked[0].grades.set(id, (ranked[0].grades.get(id) + 1) % 4);
-    expect(buildReport(ranked, people).fingerprint).not.toBe(report.fingerprint);
+    const [[id, grade]] = ranked[0].grades;
+    ranked[0].grades.set(id, (grade + 1) % 4);
+    expect(buildReport(ranked).fingerprint).not.toBe(report.fingerprint);
   });
 
-  it("lists only real mistakes", () => {
+  it("lists only real mistakes, with the number the grader saw", () => {
     for (const { kind, rank, grade } of report.mistakes) {
       if (kind === "missed") expect(grade >= 2 && rank > 10).toBe(true);
       else expect(grade <= 1 && rank <= 5).toBe(true);
     }
+    const [{ _id, roleKey, number }] = report.people;
+    expect(listPeopleToGrade(roleKey).find(({ candidateId }) => candidateId === _id).number).toBe(number);
   });
 
   it("compares groups with shares that add up to 1", () => {
+    const people = getEvaluationPeople();
     for (const { groups } of compareGroups(people, [people.slice(0, 10).map(({ candidate }) => candidate._id)])) {
       expect(groups.reduce((sum, { everyone }) => sum + everyone, 0)).toBeCloseTo(1);
       expect(groups.reduce((sum, { top }) => sum + top, 0)).toBeCloseTo(1);
@@ -155,7 +165,7 @@ describe("name and college", () => {
 
   it("change no score for anyone in any role", () => {
     for (const role of EVALUATION_ROLES) {
-      for (const person of getEvaluationPeople()) expect(isIdentityIgnored(person, { role, sem: 0.5 })).toBe(true);
+      for (const person of getPeopleFor(role.key)) expect(isIdentityIgnored(person, { role, sem: 0.5 })).toBe(true);
     }
   });
 });

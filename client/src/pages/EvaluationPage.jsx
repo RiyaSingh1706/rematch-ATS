@@ -1,8 +1,7 @@
 import { ErrorState, Skeleton } from "../components/States.jsx";
 import { Comparison } from "../features/evaluation/Comparison.jsx";
-import { Decision } from "../features/evaluation/Decision.jsx";
-import { EarlierRound } from "../features/evaluation/EarlierRound.jsx";
-import { GroupCheck, HistoryEffect } from "../features/evaluation/Fairness.jsx";
+import { EarlierNote } from "../features/evaluation/EarlierNote.jsx";
+import { GroupCheck } from "../features/evaluation/Fairness.jsx";
 import { GradingStatus } from "../features/evaluation/GradingStatus.jsx";
 import { Method } from "../features/evaluation/Method.jsx";
 import { Mistakes } from "../features/evaluation/Mistakes.jsx";
@@ -36,14 +35,12 @@ function Results({ finished: { report, finishedAt, isRepeat, notReadByAi }, earl
         {isRepeat === true && " Exactly the same rankings as the time before."}
         {isRepeat === false && " The rankings are different from the time before, so something in the engine has changed."}
       </p>
-      <Decision report={report} earlier={earlier} />
       <Comparison report={report} />
-      {earlier && <EarlierRound earlier={earlier} report={report} />}
       <Mistakes report={report} />
       <RoleResults report={report} />
-      <HistoryEffect report={report} />
       <GroupCheck report={report} />
-      <Method notReadByAi={notReadByAi} hasEarlier={Boolean(earlier)} />
+      <Method notReadByAi={notReadByAi} />
+      <EarlierNote earlier={earlier} />
     </>
   );
 }
@@ -52,7 +49,7 @@ export function EvaluationPage() {
   const progress = useGradingProgress();
   const latest = useLatestEvaluation();
   const start = useStartEvaluation();
-  const { run, finished, earlier, hasEarlier } = latest.data ?? {};
+  const { run, finished, earlier } = latest.data ?? {};
 
   function renderContent() {
     const failed = [progress, latest].find(({ data, error }) => error && data === undefined);
@@ -61,7 +58,7 @@ export function EvaluationPage() {
     return (
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
         <RunNotice run={run} />
-        {finished ? <Results finished={finished} earlier={earlier} /> : !isBusy(run) && <GradingStatus progress={progress.data} start={start} hasEarlier={hasEarlier} />}
+        {finished ? <Results finished={finished} earlier={earlier} /> : !isBusy(run) && <GradingStatus progress={progress.data} start={start} />}
       </div>
     );
   }

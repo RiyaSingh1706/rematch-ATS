@@ -1,52 +1,41 @@
 import { estimateYearsNow } from "../matching/experience.js";
-import { latestApplication } from "../matching/pastSignal.js";
 import { buildCandidates, REFERENCE_DATE } from "../seed/buildCandidates.js";
 import { hashText } from "../services/candidateText.js";
-import { FIRST_ROUND } from "./rounds.js";
+import { buildNewPeople } from "./newPeople.js";
 
 // "Today" for the evaluation. With the real date, years and scores would slowly change.
 export const EVALUATION_DATE = REFERENCE_DATE;
 
-let pool;
+let people;
 
-/**
- * Everyone made by the seed script, exactly as they were made. We do not read them from the database:
- * a corrected profile or a test email there would change the result of the evaluation.
- */
-export function getSeedPool() {
-  pool ??= buildCandidates().map(({ candidate, applications }) => ({ candidate, applications }));
-  return pool;
+/** The 100 people of this round. Each of them belongs to one role. */
+export function getEvaluationPeople() {
+  people ??= buildNewPeople();
+  return people;
 }
 
-/** The 30 people we kept aside. Nothing was ever tuned on them. */
-export const getEvaluationPeople = () => getSeedPool().filter(({ candidate }) => candidate.evaluationReserved);
+/** The 20 people who are graded and ranked for one role. */
+export const getPeopleFor = (roleKey) => getEvaluationPeople().filter((person) => person.roleKey === roleKey);
+
+/** Every text a keyword search would look through: the normal pool and the new people. It decides which words are rare. */
+export const getSearchTexts = () =>
+  [...buildCandidates(), ...getEvaluationPeople()].map(({ candidate }) => ({ id: candidate._id, text: candidate.searchText }));
 
 /**
- * What the person who grades may see: work and history, and nothing about who somebody is.
- * It also has no score. The order is mixed but always the same, so nobody can guess groups from it.
+ * What the person who grades may see: only the work, and nothing about who somebody is. It also has no score.
+ * The order is mixed but always the same, so nobody can guess groups from it.
  */
-export function listPeopleToGrade(roleKey, round) {
-  const mix = round === FIRST_ROUND ? roleKey : `${round}${roleKey}`; // another order in each round
-  return getEvaluationPeople()
-    .map(({ candidate, applications }) => ({ candidate, last: latestApplication(applications) }))
-    .toSorted((a, b) => (hashText(mix + a.candidate._id) < hashText(mix + b.candidate._id) ? -1 : 1))
-    .map(({ candidate: { _id, currentTitle, location, profile, resume }, last }, i) => ({
+export function listPeopleToGrade(roleKey) {
+  const place = ({ candidate }) => hashText(roleKey + candidate._id);
+  return getPeopleFor(roleKey)
+    .toSorted((a, b) => (place(a) < place(b) ? -1 : 1))
+    .map(({ candidate: { _id, currentTitle, profile, resume } }, i) => ({
       candidateId: _id,
       number: i + 1,
       currentTitle,
-      location,
       yearsNow: estimateYearsNow(profile.totalYears, resume.uploadedAt, EVALUATION_DATE),
       summary: profile.summary,
       skills: profile.skills.map(({ name }) => name),
       experience: profile.experience.map(({ title, start, end, highlights }) => ({ title, start, end, highlights })),
-      lastTime: {
-        jobTitle: last.jobTitle,
-        appliedAt: last.appliedAt,
-        stageReached: last.stageReached,
-        outcome: last.outcome,
-        rating: last.rating,
-        notes: last.notes,
-        blocker: last.blocker && { type: last.blocker.type, detail: last.blocker.detail, confirmed: last.blocker.confirmed },
-      },
     }));
 }

@@ -3,7 +3,6 @@ import { checkBlocker } from "../src/matching/blockerCheck.js";
 import { rateConfidence } from "../src/matching/confidence.js";
 import { findExclusion } from "../src/matching/eligibility.js";
 import { estimateYearsNow, experienceScore } from "../src/matching/experience.js";
-import { calculateFirstFit } from "../src/evaluation/firstScore.js";
 import { calculateFit } from "../src/matching/finalFit.js";
 import { fuseRankings } from "../src/matching/fusion.js";
 import { latestApplication, pastScore } from "../src/matching/pastSignal.js";
@@ -252,12 +251,6 @@ describe("final score", () => {
   test("a part that we do not know is left out", () => {
     expect(calculateFit({ must: 1, nice: 1, exp: null, sem: 1 })).toBe(100);
   });
-});
-
-test("the first score, with history, still gives the numbers of the evaluation", () => {
-  const scores = { must: 0.9, nice: 0.5, exp: 1, sem: 0.7, past: 0.825 };
-  expect(["resolved", "uncertain", "still_applies"].map((status) => calculateFirstFit(scores, status))).toEqual([84, 75, 50]);
-  expect(calculateFirstFit({ ...scores, past: 0 }, "resolved")).toBe(63);
 });
 
 describe("the whole engine on the seed candidates", () => {

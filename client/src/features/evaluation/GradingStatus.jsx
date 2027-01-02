@@ -28,8 +28,8 @@ export function GradingStatus({ progress, start }) {
   return (
     <Panel title="First, grade the people yourself">
       <p className="max-w-prose">
-        For each of the 5 roles you grade the same 30 people from 0 to 3. No name and no score is shown. The results stay hidden until
-        all {total} grades are there, so they can not influence you.
+        For each of the 5 roles you grade 20 new people from 0 to 3. No name and no score is shown. The results stay hidden until all {total}{" "}
+        grades are there, so they can not influence you. This result stays, good or bad.
       </p>
       <ul className="mt-4">
         {roles.map(({ key, title, graded: done, total: all }) => (

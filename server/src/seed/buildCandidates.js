@@ -34,12 +34,12 @@ const REGULAR_BLOCKERS = [
   "location", "notice_period", "candidate_withdrew", "performance", "unknown",
 ];
 
-const daysBefore = (date, days) => new Date(date.getTime() - days * DAY);
-const monthYear = (date) =>
+export const daysBefore = (date, days) => new Date(date.getTime() - days * DAY);
+export const monthYear = (date) =>
   date.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
-const makeId = (key) => createHash("sha256").update(key).digest("hex").slice(0, 24);
+export const makeId = (key) => createHash("sha256").update(key).digest("hex").slice(0, 24);
 
-function levelFor(years) {
+export function levelFor(years) {
   if (years < 2.5) return 0;
   if (years < 5) return 1;
   if (years < 9) return 2;
@@ -192,7 +192,7 @@ function latestApplication(r, group, blockerType, person, jobTitle, appliedAt) {
 
 /* ---------- Profile and resume ---------- */
 
-function buildExperience(r, family, years, resumeDate, highlights) {
+export function buildExperience(r, family, years, resumeDate, highlights) {
   const jobCount = Math.min(years < 2 ? 1 : years < 5 ? 2 : r.int(3, 4), highlights.length);
   const companies = r.sample(COMPANIES, jobCount);
   const jobLength = years / jobCount;
@@ -210,7 +210,7 @@ function buildExperience(r, family, years, resumeDate, highlights) {
   });
 }
 
-function buildResumeText(person, profile) {
+export function buildResumeText(person, profile) {
   const jobs = profile.experience.flatMap((job) => [
     `${job.title}, ${job.company} (${monthYear(job.start)} - ${job.end ? monthYear(job.end) : "Present"})`,
     ...job.highlights.map((line) => `- ${line}`),

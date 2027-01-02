@@ -14,7 +14,7 @@ export function RoleResults({ report }) {
     <Panel title="Role by role">
       <Select label="Way of ranking" options={OPTIONS} value={methodKey} onChange={setMethodKey} />
       <div className="mt-2 grid">
-        {report.roles.map(({ key, title, relevant, lost }) => {
+        {report.roles.map(({ key, title, people, relevant }) => {
           const result = byRole.get(key);
           return (
             <section key={key} className="border-t border-line py-3 first:border-t-0">
@@ -28,20 +28,13 @@ export function RoleResults({ report }) {
                 ))}
                 <div>
                   <dt className="text-xs text-muted">Good or great people</dt>
-                  <dd>{relevant} of {report.people.length}</dd>
+                  <dd>{relevant} of {people}</dd>
                 </div>
               </dl>
               <details className="mt-2">
                 <summary className="cursor-pointer text-accent">{result.falsePositives.length} wrong people in the top 10</summary>
                 <p className="mt-1"><People ids={result.falsePositives} report={report} /></p>
               </details>
-              <p className="mt-1 text-muted">
-                {lost === null && "The search step was not tested, because the evaluation people are not in this database."}
-                {lost?.length === 0 && "The search step found all good people in the whole pool."}
-                {lost?.length > 0 && (
-                  <>In the whole pool, the search step loses {lost.length} of them before scoring: <People ids={lost} report={report} />.</>
-                )}
-              </p>
             </section>
           );
         })}

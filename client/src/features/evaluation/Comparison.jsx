@@ -7,7 +7,7 @@ const METRIC_KEYS = Object.keys(METRICS);
 
 /** Every way of ranking next to each other, as a chart for one measure and a table for all of them. */
 export function Comparison({ report: { methods, roles } }) {
-  const [metric, setMetric] = useState("precision5");
+  const [metric, setMetric] = useState(METRIC_KEYS[0]);
   const chance = roles.reduce((sum, role) => sum + role.chance, 0) / roles.length;
   return (
     <Panel title="Which ranking finds the right people?">

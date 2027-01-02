@@ -34,7 +34,7 @@ export function useSaveGrade(roleKey) {
   });
 }
 
-/** { run, finished }. Asks again every 2 seconds, but only while a run is busy. */
+/** { run, finished, earlier }. Asks again every 2 seconds, but only while a run is busy. */
 export function useLatestEvaluation() {
   return useQuery({
     queryKey: LATEST,

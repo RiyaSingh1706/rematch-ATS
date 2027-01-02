@@ -5,12 +5,12 @@ import { readFile, writeFile } from "node:fs/promises";
 import mongoose from "mongoose";
 import { connectDatabase } from "../config/db.js";
 import { EVALUATION_ROLES } from "../evaluation/roles.js";
-import { CURRENT_ROUND, FIRST_ROUND } from "../evaluation/rounds.js";
+import { CURRENT_ROUND, EARLIER_ROUNDS, FIRST_ROUND } from "../evaluation/rounds.js";
 import { EvaluationGrade } from "../models/EvaluationGrade.js";
 import { addRoundToOldGrades } from "../services/evaluationRounds.js";
 import { getGrades, getGradingProgress } from "../services/evaluationService.js";
 
-const ROUNDS = [FIRST_ROUND, CURRENT_ROUND];
+const ROUNDS = [...EARLIER_ROUNDS, CURRENT_ROUND];
 const FILE = new URL("../evaluation/grades.json", import.meta.url);
 
 async function save() {

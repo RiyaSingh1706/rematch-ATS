@@ -99,17 +99,6 @@ async function pickBest(role, queryVector, { pool, eligible }) {
 }
 
 /**
- * Only for the evaluation: which of these people does the search step find for a role?
- * They always pass the gate here, because we test the search and not who may be contacted today.
- */
-export async function findInSearch(role, queryVector, candidateIds) {
-  const everyone = await checkEveryone(role, new Date());
-  for (const id of candidateIds) everyone.eligible.add(id);
-  const found = new Set(await pickBest(role, queryVector, everyone));
-  return candidateIds.filter((id) => found.has(id));
-}
-
-/**
  * Finds the people worth scoring for a role: first the gate, then two searches merged into one list.
  * "similarity" says how close each person's profile is to the role, or null without an embedding.
  */
