@@ -82,21 +82,47 @@ flowchart TD
 
 **AI reads, code decides.** AI finds evidence, and plain tested code works out the score. The same input always gives the same score, and every point can be explained.
 
-| Part of the score | Weight |
-|---|---|
-| Must-have skills | 8/15 |
-| Years of experience | 3/15 |
-| Nice-to-have skills | 2/15 |
-| Similar kind of work | 2/15 |
+### The score, step by step
 
-| What the resume shows for a skill | Points |
+**1. Each part gets a number from 0 to 1.**
+
+| Part | Points | How it is measured |
+|---|---|---|
+| Must-have skills | 8 | The table below. More important skills weigh up to 3 times as much |
+| Years of experience | 3 | 1 inside the range of the role. See below |
+| Nice-to-have skills | 2 | The same table as for must-haves |
+| Similar kind of work | 2 | How close the meaning of the resume is to the role |
+
+| What the resume shows for a skill | Number |
 |---|---|
 | The skill in real work or a project | 1 |
 | A related skill in real work, such as Vue for React | 0.6 |
 | The skill in a list, and nothing that shows it | 0.2 |
 | Nothing, or only a related skill in a list | 0 |
 
-So somebody who lists 10 required skills and shows none gets 2 of 10. Somebody who lists 5 and shows all 5 gets 5 of 10.
+So if all skills are equally important, somebody who lists 10 and shows none gets 0.2. Somebody who lists 5 and shows all 5 gets 0.5.
+
+**2. The parts are added up, and 15 points become 100.**
+
+```
+fit = 100 × (8 × must-haves + 3 × years + 2 × nice-to-haves + 2 × similar work) / 15
+```
+
+**3. There is one limit.** With less than half of the must-haves, the fit is never higher than 59. A good fit starts at 60.
+
+An example, for a role that asks for 4 to 9 years:
+
+| Part | Number | Points |
+|---|---|---|
+| Every must-have shown in work | 1.00 | 8.00 of 8 |
+| 3.1 years | 0.82 | 2.46 of 3 |
+| Every nice-to-have shown in work | 1.00 | 2.00 of 2 |
+| Very similar work | 0.90 | 1.80 of 2 |
+| **Together** | | **14.26 of 15, a fit of 95** |
+
+A recruiter can move the weights for each role. The numbers above are the normal ones.
+
+**How years count.** Each missing year takes 0.2 from the years part, which is 4 points of the final 100. Each extra year takes 0.1, and never more than half. This is gentle on purpose, because the years are an estimate and a strong person can be a little early. The example shows the downside: somebody with every skill can still come first with too few years. That [really happened in the evaluation](#does-it-work).
 
 ## Does it work?
 
@@ -112,7 +138,7 @@ I graded 100 made-up people by hand, 20 for each of 5 roles, without seeing name
 
 **What makes the difference is asking for proof.** When a skill that is only listed counts as much as real work, the same score drops from 0.92 to 0.73. Reading by AI did not make the order better in this test (0.91 with it, 0.92 without). It finds the quotes that a recruiter can check.
 
-**One case where it is wrong:** it put a backend developer with every must-have in place 1, with a fit of 95. I graded them 1 of 3, because they have about 3 years and the role asks for 4. Too few years cost very little in the score.
+**One case where it is wrong:** it put a backend developer with every must-have in place 1, with a fit of 95. I graded them 1 of 3, because they have about 3 years and the role asks for 4. One missing year costs only about 4 points. I did not change this afterwards, because a new rule needs new people to test it.
 
 **The limits:** the people are made up, one person graded them, and I looked at proof and years, just like the score does. So real results would be lower.
 
@@ -167,3 +193,11 @@ You need Node 22.22, Python 3.12 or 3.13, a free MongoDB Atlas database and a Ge
 - The score can't know if a line in a resume is true. That is for the interview.
 - People from a CSV import only have a list of skills, so they rank low until their resume is uploaded.
 - It is made for one company and isn't connected to a real hiring system.
+
+## What could come next
+
+- **Years:** try a stronger penalty for too few years, and test it with new people.
+- **Related skills:** Next.js is built on React, but the score doesn't know that yet.
+- **AI reading:** test it with messier resumes, where skills are described and not named.
+- **A second grader,** to see how much two people agree.
+- **An online demo,** so anyone can try it without setting it up.
