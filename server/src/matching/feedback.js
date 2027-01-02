@@ -1,4 +1,4 @@
-import { DEFAULT_WEIGHTS } from "./finalFit.js";
+import { DEFAULT_WEIGHTS, toShares } from "./finalFit.js";
 
 const MIN_SAME_REASON = 3; // fewer than this can be a coincidence
 const STEP = 0.1;
@@ -19,7 +19,7 @@ export function countReasons(matches) {
 // One step above the normal weight and no further, so the same advice does not come back again and again.
 function countMore(part, weights) {
   const to = Math.round((DEFAULT_WEIGHTS[part] + STEP) * 100) / 100;
-  return weights[part] < to ? { type: "weight", part, to } : null;
+  return toShares(weights)[part] < to ? { type: "weight", part, to } : null;
 }
 
 // Too senior or too junior. When the range of the role did not catch these people, the range is the problem.

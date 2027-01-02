@@ -9,7 +9,7 @@ function Heading({ children }) {
 
 /** Every part of the score, so anyone can add it up by hand. */
 export function PointsTable({ match, weights }) {
-  const { parts, total, factor, isCapped, fit } = explainFit(match, weights);
+  const { parts, total, isCapped, fit } = explainFit(match, weights);
   return (
     <section>
       <Heading>How the score is made</Heading>
@@ -20,7 +20,7 @@ export function PointsTable({ match, weights }) {
               <th scope="row" className="py-0.5 pr-4 text-left font-normal text-muted">{label}</th>
               <td className="py-0.5 text-right">
                 {points == null ? (
-                  <span className="text-muted">not counted, no interview rating</span>
+                  <span className="text-muted">not counted, we do not know it</span>
                 ) : (
                   `${show(points)} of ${show(outOf)}`
                 )}
@@ -31,12 +31,6 @@ export function PointsTable({ match, weights }) {
             <th scope="row" className="py-1 pr-4 text-left font-medium">Together</th>
             <td className="py-1 text-right">{show(total)}</td>
           </tr>
-          {factor < 1 && (
-            <tr>
-              <th scope="row" className="py-0.5 pr-4 text-left font-normal text-muted">Because of the old reason</th>
-              <td className="py-0.5 text-right">× {factor}</td>
-            </tr>
-          )}
           <tr>
             <th scope="row" className="py-0.5 pr-4 text-left font-medium">Fit</th>
             <td className="py-0.5 text-right font-medium">{fit}</td>
@@ -46,42 +40,6 @@ export function PointsTable({ match, weights }) {
       {isCapped && (
         <p className="mt-1 text-muted">Under half of the must-haves are covered, so the fit is 59 at most.</p>
       )}
-    </section>
-  );
-}
-
-/** The place of this person with and without old interview results. */
-export function HistoryEffect({ match }) {
-  const rows = [
-    ["With interview history", match.rank, match.fit],
-    ["Without interview history", match.withoutPast.rank, match.withoutPast.fit],
-  ];
-  // The third view is different only for people who failed an interview.
-  if (match.withoutOpinion.fit !== match.withoutPast.fit) {
-    rows.push(["And unsure if the failed interview was fair", match.withoutOpinion.rank, match.withoutOpinion.fit]);
-  }
-  return (
-    <section>
-      <Heading>Does the old interview matter?</Heading>
-      <table className="w-full max-w-md tabular-nums">
-        <thead>
-          <tr className="text-xs text-muted">
-            <td />
-            <th scope="col" className="text-right font-normal">Rank</th>
-            <th scope="col" className="pl-4 text-right font-normal">Fit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([label, rank, fit]) => (
-            <tr key={label}>
-              <th scope="row" className="py-0.5 pr-4 text-left font-normal text-muted">{label}</th>
-              <td className="py-0.5 text-right">{rank}</td>
-              <td className="py-0.5 pl-4 text-right">{fit}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-1 text-muted">Past interview results can be unfair. Treat them as a hint, not as the truth.</p>
     </section>
   );
 }

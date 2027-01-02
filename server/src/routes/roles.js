@@ -65,7 +65,7 @@ const updateSchema = checkOrder(fields.partial());
 const share = z.number().min(0).max(1);
 const weightsSchema = z.strictObject({
   weights: z
-    .strictObject({ must: share, nice: share, exp: share, sem: share, past: share })
+    .strictObject({ must: share, nice: share, exp: share, sem: share })
     .refine((weights) => Math.abs(Object.values(weights).reduce((sum, value) => sum + value, 0) - 1) < 0.001, {
       message: "should add up to 1",
     }),

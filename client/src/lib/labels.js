@@ -54,9 +54,9 @@ export const ROLE_STATUSES = {
 };
 
 export const BLOCKER_CHECKS = {
-  resolved: "No longer a problem",
-  uncertain: "Not sure",
-  still_applies: "Still a problem",
+  resolved: "Good to contact now",
+  uncertain: "Ask first",
+  still_applies: "Old reason still applies",
 };
 
 export const CONFIDENCE = {

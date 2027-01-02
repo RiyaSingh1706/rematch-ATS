@@ -8,9 +8,9 @@ const GROUPS = { city: "City", college: "College", years: "Years of experience",
 /** What changes in the top 10 when old interviews do not count. */
 export function HistoryEffect({ report }) {
   return (
-    <Panel title="How much do old interviews change?">
+    <Panel title="How much did old interviews change?">
       <p className="max-w-prose text-muted">
-        Old interview results can be unfair. This shows who comes into the top 10, and who drops out, when they do not count.
+        Old interview results can be unfair. In our first idea they were part of the score. This shows who came into the top 10, and who dropped out, without them.
       </p>
       {report.roles.map(({ key, title, noHistory, noOpinion }) => (
         <section key={key} className="mt-3 border-t border-line pt-3">
@@ -40,6 +40,7 @@ export function GroupCheck({ report: { groups, identity } }) {
           ? `We gave all 30 people another name, email, phone number and college and scored them again for each role. None of the ${identity.checked} scores changed.`
           : `With another name, email, phone number and college, ${identity.changed} of ${identity.checked} scores changed. That is a bug.`}
       </p>
+      <p className="mt-2 max-w-prose text-muted">The tables show the top 10s of our first idea, with history in the score.</p>
       <div className="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-2">
         {groups.map(({ by, groups: rows }) => (
           <table key={by} className="w-full self-start text-left tabular-nums">

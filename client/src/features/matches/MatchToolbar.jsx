@@ -41,8 +41,8 @@ export function MatchToolbar({ matches, shown, view, selected, onSelectAll }) {
           />
         </label>
         <Select
-          label="Old reason"
-          options={{ "": "Old reason: any", ...BLOCKER_CHECKS }}
+          label="Contact now?"
+          options={{ "": "Contact now: any", ...BLOCKER_CHECKS }}
           value={filters.reason}
           onChange={(value) => setFilter("reason", value)}
         />

@@ -1,10 +1,16 @@
 // Sliders work with whole percents. The server saves shares of 1, such as 0.4 for 40%.
-export const PART_NAMES = ["must", "nice", "exp", "sem", "past"];
-export const DEFAULT_PERCENTS = { must: 40, nice: 10, exp: 15, sem: 10, past: 25 };
+export const PART_NAMES = ["must", "nice", "exp", "sem"];
+export const DEFAULT_PERCENTS = { must: 54, nice: 13, exp: 20, sem: 13 };
 
 const TOTAL = 100;
 
 const mapParts = (getValue) => Object.fromEntries(PART_NAMES.map((part) => [part, getValue(part)]));
+
+/** Shares that add up to 1. Older roles also have a weight for history, which does not count any more. */
+export function toShares(weights) {
+  const total = PART_NAMES.reduce((sum, part) => sum + weights[part], 0);
+  return total ? mapParts((part) => weights[part] / total) : toWeights(DEFAULT_PERCENTS);
+}
 
 export const toWeights = (percents) => mapParts((part) => percents[part] / TOTAL);
 
@@ -23,7 +29,10 @@ function roundTo(total, exact) {
   return result;
 }
 
-export const toPercents = (weights) => roundTo(TOTAL, mapParts((part) => Number((weights[part] * TOTAL).toFixed(6))));
+export function toPercents(weights) {
+  const shares = toShares(weights);
+  return roundTo(TOTAL, mapParts((part) => Number((shares[part] * TOTAL).toFixed(6))));
+}
 
 /** Sets one slider and lets the others share what is left, so the total stays 100. */
 export function moveSlider(percents, moved, value) {

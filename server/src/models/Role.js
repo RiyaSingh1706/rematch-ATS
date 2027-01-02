@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DEFAULT_WEIGHTS } from "../matching/finalFit.js";
 import { REQUIREMENT_KINDS, ROLE_STATUSES, WORK_MODES } from "./constants.js";
 
 const { Schema } = mongoose;
@@ -32,13 +33,12 @@ const roleSchema = new Schema(
     embedding: { type: [Number], default: undefined, select: false },
     status: { type: String, enum: ROLE_STATUSES, default: "draft" },
     openedAt: Date,
-    // How much each part counts in the score. Together they are always 1.
+    // How much each part counts in the score. Together they are 1. Old roles also have "past", which is ignored.
     weights: {
-      must: { type: Number, default: 0.4 },
-      nice: { type: Number, default: 0.1 },
-      exp: { type: Number, default: 0.15 },
-      sem: { type: Number, default: 0.1 },
-      past: { type: Number, default: 0.25 },
+      must: { type: Number, default: DEFAULT_WEIGHTS.must },
+      nice: { type: Number, default: DEFAULT_WEIGHTS.nice },
+      exp: { type: Number, default: DEFAULT_WEIGHTS.exp },
+      sem: { type: Number, default: DEFAULT_WEIGHTS.sem },
     },
   },
   { timestamps: true },

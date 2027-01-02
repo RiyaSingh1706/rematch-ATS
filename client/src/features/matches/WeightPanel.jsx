@@ -8,7 +8,6 @@ const LABELS = {
   nice: "Nice-to-have skills",
   exp: "Years of experience",
   sem: "Similar kind of work",
-  past: "How it went last time",
 };
 
 function Slider({ part, value, onMove, isDisabled }) {
@@ -33,7 +32,7 @@ function Slider({ part, value, onMove, isDisabled }) {
 }
 
 /**
- * Five sliders that always add up to 100%. Moving one only changes the order on this screen.
+ * Four sliders that always add up to 100%. Moving one only changes the order on this screen.
  * Nothing is saved until the recruiter says so.
  */
 export function WeightPanel({ percents, saved, onChange, save, isLocked }) {
@@ -60,7 +59,7 @@ export function WeightPanel({ percents, saved, onChange, save, isLocked }) {
       <p className="mt-3 text-muted">
         {isLocked
           ? "You can change this when the match has finished."
-          : "It always adds up to 100%. Old interview results can be unfair. Set the last one to 0% to rank without them."}
+          : "It always adds up to 100%. What happened last time does not count here. You see it next to each person."}
       </p>
       {isChanged && (
         <div className="mt-3 border-t border-line pt-3">

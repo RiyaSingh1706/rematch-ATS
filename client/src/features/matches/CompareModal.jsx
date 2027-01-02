@@ -1,6 +1,7 @@
 import { Modal } from "../../components/Modal.jsx";
 import { VERDICTS } from "../../lib/labels.js";
-import { BlockerBadge, ConfidenceBadge } from "./MatchBadges.jsx";
+import { LastTime } from "./LastTime.jsx";
+import { ConfidenceBadge } from "./MatchBadges.jsx";
 import { explainFit } from "./points.js";
 
 function Section({ title, span }) {
@@ -61,31 +62,25 @@ export function CompareModal({ people, run, weights, onClose }) {
                 <td key={_id} className={cell}>{rank}</td>
               ))}
             </Row>
-            <Row label="Rank without interview history">
-              {people.map(({ _id, withoutPast }) => (
-                <td key={_id} className={cell}>{withoutPast.rank}</td>
-              ))}
-            </Row>
             <Row label="How sure we are">
               {people.map(({ _id, confidence }) => (
                 <td key={_id} className={cell}><ConfidenceBadge level={confidence} /></td>
               ))}
             </Row>
-            <Row label="Old reason">
-              {people.map(({ _id, blockerCheck }) => (
-                <td key={_id} className={cell}>
-                  <BlockerBadge status={blockerCheck.status} />
-                  <span className="mt-1 block text-muted">{blockerCheck.reason}</span>
+            <Row label="Last time" note="does not change the score">
+              {people.map((match) => (
+                <td key={match._id} className={cell}>
+                  <LastTime match={match} />
                 </td>
               ))}
             </Row>
             <Section title="Points" span={people.length + 1} />
             {parts.map(({ part, label, values, best }) => (
-              <Row key={part} label={label} note={part === "past" ? "can be unfair" : undefined}>
+              <Row key={part} label={label}>
                 {values.map(({ points, outOf }, index) => (
                   <td key={people[index]._id} className={cell}>
                     {points == null ? (
-                      <span className="text-muted">no rating</span>
+                      <span className="text-muted">not known</span>
                     ) : (
                       <>
                         <span className={points === best ? "font-semibold" : ""}>{points.toFixed(1)}</span>{" "}
@@ -96,11 +91,6 @@ export function CompareModal({ people, run, weights, onClose }) {
                 ))}
               </Row>
             ))}
-            <Row label="Because of the old reason">
-              {details.map(({ factor }, index) => (
-                <td key={people[index]._id} className={cell}>× {factor}</td>
-              ))}
-            </Row>
             <Section title="What the role asks for" span={people.length + 1} />
             {run.requirements.map(({ id, label, kind }) => (
               <Row key={id} label={label} note={kind === "must" ? "must-have" : "nice to have"}>

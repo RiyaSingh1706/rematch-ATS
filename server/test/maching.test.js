@@ -3,10 +3,11 @@ import { checkBlocker } from "../src/matching/blockerCheck.js";
 import { rateConfidence } from "../src/matching/confidence.js";
 import { findExclusion } from "../src/matching/eligibility.js";
 import { estimateYearsNow, experienceScore } from "../src/matching/experience.js";
+import { calculateFirstFit } from "../src/evaluation/firstScore.js";
 import { calculateFit } from "../src/matching/finalFit.js";
 import { fuseRankings } from "../src/matching/fusion.js";
 import { latestApplication, pastScore } from "../src/matching/pastSignal.js";
-import { matchRequirements, requirementScore } from "../src/matching/requirements.js";
+import { matchRequirements, requirementScore, takeFirstLook } from "../src/matching/requirements.js";
 import { scoreCandidate } from "../src/matching/scoreCandidate.js";
 import { cosineSimilarity, semanticScore } from "../src/matching/semantic.js";
 import { buildCandidates, REFERENCE_DATE } from "../src/seed/buildCandidates.js";
@@ -225,29 +226,48 @@ describe("confidence", () => {
   });
 });
 
+test("the first look trusts work more than a list of skills", () => {
+  const requirements = [{ id: "1", label: "React", canonical: "react", kind: "must", weight: 1 }];
+  const verdict = (highlights) =>
+    takeFirstLook(requirements, {
+      profile: { skills: [{ name: "React", canonical: "react", quote: "React" }], experience: [{ title: "Developer", highlights }] },
+    })[0].verdict;
+  expect(verdict(["Built a shop in React"])).toBe("met");
+  expect(verdict(["Helped the team"])).toBe("adjacent");
+});
+
 describe("final score", () => {
   const SCORES = { must: 0.9, nice: 0.5, exp: 1, sem: 0.7, past: 0.825 };
 
-  test.each([
-    ["resolved", 84],
-    ["uncertain", 75],
-    ["still_applies", 50],
-  ])("%s gives %s", (status, fit) => {
-    expect(calculateFit(SCORES, status)).toBe(fit);
+  test("adds up skills, experience and similar work", () => {
+    // (0.4 * 0.9 + 0.1 * 0.5 + 0.15 * 1 + 0.1 * 0.7) / 0.75 = 0.84
+    expect(calculateFit(SCORES)).toBe(84);
+  });
+
+  test("history never changes it", () => {
+    for (const past of [0, 0.5, 1, null]) expect(calculateFit({ ...SCORES, past })).toBe(84);
+  });
+
+  test("roles from before, with a weight for history, get the same score", () => {
+    expect(calculateFit(SCORES, { must: 0.4, nice: 0.1, exp: 0.15, sem: 0.1, past: 0.25 })).toBe(84);
+    expect(calculateFit(SCORES, { must: 0, nice: 0, exp: 0, sem: 0, past: 1 })).toBe(84);
   });
 
   test("weak on the must-haves means 59 at most", () => {
-    const weak = { must: 0.4, nice: 1, exp: 1, sem: 1, past: 1 };
-    expect(calculateFit(weak, "resolved")).toBe(59);
-    expect(calculateFit({ ...weak, must: 0.5 }, "resolved")).toBe(80);
+    const weak = { must: 0.4, nice: 1, exp: 1, sem: 1 };
+    expect(calculateFit(weak)).toBe(59);
+    expect(calculateFit({ ...weak, must: 0.5 })).toBe(73);
+  });
+
+  test("a part that we do not know is left out", () => {
+    expect(calculateFit({ must: 1, nice: 1, exp: null, sem: 1 })).toBe(100);
   });
 });
 
-test("without an interview, the other parts share the weight of history", () => {
-  const scores = { must: 0.9, nice: 0.5, exp: 1, sem: 0.7, past: null };
-  // (0.36 + 0.05 + 0.15 + 0.07) / 0.75 = 0.84
-  expect(calculateFit(scores, "resolved")).toBe(84);
-  expect(calculateFit({ ...scores, past: 0 }, "resolved")).toBe(63);
+test("the first score, with history, still gives the numbers of the evaluation", () => {
+  const scores = { must: 0.9, nice: 0.5, exp: 1, sem: 0.7, past: 0.825 };
+  expect(["resolved", "uncertain", "still_applies"].map((status) => calculateFirstFit(scores, status))).toEqual([84, 75, 50]);
+  expect(calculateFirstFit({ ...scores, past: 0 }, "resolved")).toBe(63);
 });
 
 describe("the whole engine on the seed candidates", () => {

@@ -18,15 +18,15 @@ function explain({ kind, scores, missing, blockerCheck }) {
   return reasons.join(" ");
 }
 
-/** The cases where the engine and the person who graded disagree most. */
+/** The cases where the engine (with history in the score) and the person who graded disagreed most. */
 export function Mistakes({ report }) {
   const [showAll, setShowAll] = useState(false);
   const { mistakes, roles } = report;
   const titles = new Map(roles.map(({ key, title }) => [key, title]));
   return (
-    <Panel title="Where our ranking is wrong">
+    <Panel title="What went wrong with history in the score">
       <p className="max-w-prose text-muted">
-        Good people below place 10, and wrong people in the first 5. The biggest mistakes come first. Read a few: they say more than the averages.
+        These are the mistakes of our first idea, not of the score we use now: good people below place 10, and wrong people in the first 5. The biggest come first.
       </p>
       {mistakes.length === 0 && <p className="mt-3">There are none. With a set this small, that can also be luck.</p>}
       <ul className="mt-2">
@@ -38,7 +38,7 @@ export function Mistakes({ report }) {
               <Badge tone={mistake.kind === "missed" ? "warn" : "danger"}>{mistake.kind === "missed" ? "Too low" : "Too high"}</Badge>
             </p>
             <p className="tabular-nums">
-              You said {mistake.grade} ({GRADES[mistake.grade].toLowerCase()}). We put them on place {mistake.rank} with a fit of {mistake.fit}.
+              You said {mistake.grade} ({GRADES[mistake.grade].toLowerCase()}). The first idea put them on place {mistake.rank} with a fit of {mistake.fit}.
             </p>
             <p className="max-w-prose text-muted">{explain(mistake)}</p>
           </li>

@@ -1,6 +1,6 @@
-import { BLOCKERS } from "../../lib/labels.js";
 import { DecisionButtons } from "./DecisionButtons.jsx";
-import { BlockerBadge, ConfidenceBadge, DecisionBadge } from "./MatchBadges.jsx";
+import { LastTime } from "./LastTime.jsx";
+import { ConfidenceBadge, DecisionBadge } from "./MatchBadges.jsx";
 import { explainFit } from "./points.js";
 
 function Moved({ from, to }) {
@@ -13,10 +13,10 @@ function Moved({ from, to }) {
 }
 
 function Points({ match, weights }) {
-  const { parts, factor } = explainFit(match, weights);
-  const [must, nice, exp, sem, past] = parts;
+  const { parts } = explainFit(match, weights);
+  const [must, nice, exp, sem] = parts;
   const skills = { points: must.points + nice.points, outOf: must.outOf + nice.outOf };
-  const cells = [["Skills", skills], ["Experience", exp], ["Similar work", sem], ["Last time", past]];
+  const cells = [["Skills", skills], ["Experience", exp], ["Similar work", sem]];
 
   return (
     <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 tabular-nums">
@@ -25,7 +25,7 @@ function Points({ match, weights }) {
           <dt className="text-xs text-muted">{label}</dt>
           <dd>
             {points == null ? (
-              <span className="text-muted">no rating</span>
+              <span className="text-muted">not known</span>
             ) : (
               <>
                 {points.toFixed(1)} <span className="text-muted">of {Math.round(outOf)}</span>
@@ -34,25 +34,13 @@ function Points({ match, weights }) {
           </dd>
         </div>
       ))}
-      {factor < 1 && (
-        <div>
-          <dt className="text-xs text-muted">Old reason</dt>
-          <dd>× {factor}</dd>
-        </div>
-      )}
-      <div>
-        <dt className="text-xs text-muted">Without interview history</dt>
-        <dd>
-          {match.withoutPast.rank === match.rank ? "same rank" : `rank ${match.withoutPast.rank} instead of ${match.rank}`}
-        </dd>
-      </div>
     </dl>
   );
 }
 
 /** One person in the ranking. The whole row can get the focus, so the keyboard shortcuts work on it. */
 export function MatchRow({ match, weights, savedRank, isSelected, onSelect, onOpen, actions }) {
-  const { _id, candidate, application, blockerCheck, confidence, fit, rank, yearsNow, decision } = match;
+  const { _id, candidate, confidence, fit, rank, yearsNow, decision } = match;
   const facts = [candidate.currentTitle, candidate.location, yearsNow != null && `about ${yearsNow} years`];
 
   return (
@@ -85,11 +73,9 @@ export function MatchRow({ match, weights, savedRank, isSelected, onSelect, onOp
           <DecisionBadge match={match} />
         </div>
         <p className="text-muted">{facts.filter(Boolean).join(", ")}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span>{application?.blocker ? BLOCKERS[application.blocker.type] : "No old reason"}</span>
-          <BlockerBadge status={blockerCheck.status} />
+        <div className="mt-2">
+          <LastTime match={match} />
         </div>
-        <p className="max-w-prose text-muted">{blockerCheck.reason}</p>
         <Points match={match} weights={weights} />
       </div>
       <div className="text-right">

@@ -40,12 +40,12 @@
 
   /* One colour for each step from a match to an interested person. The set was checked
      for colour blindness in this order, so change them together. */
-  --found: #1a789f;
+  --found: #bb0a62;
   --shortlisted: #c4603a;
   --emailed: #7d4a86;
   --replied: #c2871a;
   --interested: #4a7030;
-  --quiet: #d6b1df;
+  --quiet: #6e2c7f;
 }
 
 /* Dark mode is a warm charcoal. It keeps the hue of each palette colour but turns the
@@ -73,12 +73,12 @@
   --danger-soft: oklch(0.3 0.035 28);
   --warn: oklch(0.83 0.075 80);
   --warn-soft: oklch(0.31 0.03 80);
-  --found: #319fc2;
+  --found: #bb0a62;
   --shortlisted: #d0714c;
   --emailed: #8f63a8;
   --replied: #c4953a;
   --interested: #5a8a42;
-  --quiet: #d6b1df;
+  --quiet: #6e2c7f;;
 }
 
 @theme inline {

@@ -15,7 +15,7 @@ const matchSchema = new Schema(
     rank: { type: Number, required: true },
     readByAi: { type: Boolean, default: false },
     yearsNow: Number,
-    scores: { must: score, nice: score, exp: score, sem: score, past: score }, // past is null without an interview
+    scores: { must: score, nice: score, exp: score, sem: score, past: score }, // past does not count in the fit; null without an interview
     blockerCheck: {
       status: { type: String, enum: ["resolved", "uncertain", "still_applies"], required: true },
       reason: String,

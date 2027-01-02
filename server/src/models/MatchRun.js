@@ -16,7 +16,7 @@ const matchRunSchema = new Schema(
     excludedReasons: { type: Map, of: Number, default: {} },
     // The role as it was then. It can change later, and the scores must still make sense.
     requirements: [{ _id: false, id: String, label: String, kind: { type: String }, weight: Number }],
-    weights: { must: Number, nice: Number, exp: Number, sem: Number, past: Number },
+    weights: { must: Number, nice: Number, exp: Number, sem: Number },
     aiFailed: { type: Boolean, default: false }, // the ranking is there, but AI could not check the proof
     error: { code: String, message: String },
     startedAt: Date,

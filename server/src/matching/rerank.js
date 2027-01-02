@@ -7,7 +7,7 @@ export function rerank(matches, weights) {
     matches.map((match) => ({
       ...match,
       candidateId: String(match.candidateId),
-      fit: calculateFit(match.scores, match.blockerCheck.status, weights),
+      fit: calculateFit(match.scores, weights),
     })),
   );
 }

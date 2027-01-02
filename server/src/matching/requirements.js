@@ -1,12 +1,9 @@
-import { isInSource } from "./quotes.js";
+import { findLineWith, isInSource } from "./quotes.js";
 import { skillFamily } from "./skills.js";
 
 const POINTS = { met: 1, adjacent: 0.6, not_evidenced: 0 };
 
-/**
- * First look at each requirement, by comparing skill names only.
- * The AI reads the best people more closely later.
- */
+/** Compares skill names only, so a skill that is just listed counts as much as real work. */
 export function matchRequirements(requirements, candidate) {
   const skills = candidate.profile?.skills ?? [];
   const resumeText = candidate.resume?.rawText ?? "";
@@ -24,6 +21,23 @@ export function matchRequirements(requirements, candidate) {
       source: "resume",
       verified: isInSource(resumeText, found.quote),
     };
+  });
+}
+
+/**
+ * First look at each requirement, before AI reads the best people more closely. It follows the same rule as AI:
+ * a skill that is only listed, without any work that shows it, counts as "adjacent". Otherwise a resume
+ * stuffed with keywords would take the first places.
+ */
+export function takeFirstLook(requirements, candidate) {
+  const work = (candidate.profile?.experience ?? []).flatMap(({ title, highlights }) => [title, ...(highlights ?? [])]).join("\n");
+  const canonicals = new Map(requirements.map(({ id, canonical }) => [id, canonical]));
+  const names = new Map((candidate.profile?.skills ?? []).map(({ canonical, name }) => [canonical, name]));
+  return matchRequirements(requirements, candidate).map((item) => {
+    if (item.verdict !== "met") return item;
+    const canonical = canonicals.get(item.requirementId);
+    const isShown = [canonical, names.get(canonical)].some((name) => name && findLineWith(work, name));
+    return isShown ? item : { ...item, verdict: "adjacent" };
   });
 }
 

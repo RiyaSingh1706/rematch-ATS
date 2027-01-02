@@ -85,7 +85,10 @@ const CHECKS = {
   conduct: () => stillApplies("There is a conduct concern on record."), // the gate already leaves these out
 };
 
-/** Tests whether the reason someone was not hired last time still matters for this role. */
+/**
+ * Tests whether the reason someone was not hired last time still matters for this role.
+ * This is advice for the recruiter about contacting them. It does not change the score or the order.
+ */
 export function checkBlocker({ application, candidate, role, yearsNow }) {
   if (!application) return resolved("They have not applied before, so nothing blocks them.");
   const { blocker } = application;

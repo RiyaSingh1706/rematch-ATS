@@ -57,10 +57,12 @@ export async function getRoleMatches(candidateId) {
   return { check: rest, items: fitting, total: fitting.length, excludedReason: null };
 }
 
-/** People whose application closed lately and who fit another open role: worth a call before they are gone. */
+const isWorthACall = ({ blockerCheck }) => blockerCheck.status !== "still_applies";
+
+/** People whose application closed lately, who fit another open role, and whose old reason does not stand in the way. */
 export async function findFreshFits(since) {
   const checks = await RoleMatch.find(
-    { startedBy: "application_closed", status: "done", checkedAt: { $gte: since }, "items.fit": { $gte: GOOD_FIT } },
+    { startedBy: "application_closed", status: "done", checkedAt: { $gte: since }, items: { $elemMatch: { fit: { $gte: GOOD_FIT }, "blockerCheck.status": { $ne: "still_applies" } } } },
     "candidateId",
   )
     .sort({ checkedAt: -1 })
@@ -70,7 +72,7 @@ export async function findFreshFits(since) {
   const found = await Promise.all(
     checks
       .filter(({ candidateId }) => candidateId)
-      .map(async ({ candidateId: { _id, name } }) => ({ _id, name, roles: (await getRoleMatches(_id)).total })),
+      .map(async ({ candidateId: { _id, name } }) => ({ _id, name, roles: (await getRoleMatches(_id)).items.filter(isWorthACall).length })),
   );
   return found.filter(({ roles }) => roles);
 }

@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Panel } from "../../components/Panel.jsx";
 import { Select } from "../../components/Select.jsx";
-import { METHODS, METRICS, showNumber } from "./methods.js";
+import { CURRENT, METHODS, METRICS, showNumber } from "./methods.js";
 import { People } from "./People.jsx";
 
 const OPTIONS = Object.fromEntries(Object.entries(METHODS).map(([key, { label }]) => [key, label]));
 
 /** The same numbers for each role, with the names of the people who should not be in the top 10. */
 export function RoleResults({ report }) {
-  const [methodKey, setMethodKey] = useState("full");
+  const [methodKey, setMethodKey] = useState(CURRENT);
   const byRole = new Map(report.methods.find(({ key }) => key === methodKey).roles.map((role) => [role.roleKey, role]));
   return (
     <Panel title="Role by role">

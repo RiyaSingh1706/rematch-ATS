@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { HorizontalBars } from "../../components/HorizontalBars.jsx";
 import { Panel } from "../../components/Panel.jsx";
-import { METHODS, METRICS, showNumber } from "./methods.js";
+import { CURRENT, METHODS, METRICS, showNumber } from "./methods.js";
 
 const METRIC_KEYS = Object.keys(METRICS);
 
@@ -30,10 +30,10 @@ export function Comparison({ report: { methods, roles } }) {
       </p>
       <HorizontalBars
         title={METRICS[metric].label}
-        labelWidth={190}
+        labelWidth={230}
         max={1}
         format={showNumber}
-        rows={methods.map((method) => ({ ...METHODS[method.key], value: method[metric] ?? 0, isMain: method.key === "full" }))}
+        rows={methods.map((method) => ({ ...METHODS[method.key], value: method[metric] ?? 0, isMain: method.key === CURRENT }))}
       />
       <div className="mt-5 overflow-x-auto">
         <table className="w-full text-left tabular-nums">
@@ -49,7 +49,7 @@ export function Comparison({ report: { methods, roles } }) {
           <tbody>
             {methods.map((method) => (
               <tr key={method.key} className="border-t border-line">
-                <th scope="row" className={`py-2 pr-4 ${method.key === "full" ? "font-semibold" : "font-normal"}`}>
+                <th scope="row" className={`py-2 pr-4 ${method.key === CURRENT ? "font-semibold" : "font-normal"}`}>
                   {METHODS[method.key].label}
                   <span className="block text-xs font-normal text-muted">{METHODS[method.key].note}</span>
                 </th>

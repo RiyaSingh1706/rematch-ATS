@@ -1,5 +1,3 @@
-import { DEFAULT_WEIGHTS } from "../matching/finalFit.js";
-
 const LAKH = 100_000;
 
 const must = (label, canonical, weight = 2) => ({ label, canonical, kind: "must", weight });
@@ -14,7 +12,6 @@ function defineRole({ key, pay, requirements, ...role }) {
     compMax: pay[1] * LAKH,
     currency: "INR",
     requirements: requirements.map((requirement, i) => ({ id: `${key}-${i + 1}`, ...requirement })),
-    weights: DEFAULT_WEIGHTS,
   };
 }
 

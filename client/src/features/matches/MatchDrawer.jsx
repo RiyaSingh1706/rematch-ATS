@@ -10,8 +10,9 @@ import { hasQuote } from "../../lib/textPattern.js";
 import { useCandidate } from "../candidates/queries.js";
 import { ResumeText } from "../review/ResumeText.jsx";
 import { DecisionButtons } from "./DecisionButtons.jsx";
-import { BlockerBadge, ConfidenceBadge, DecisionBadge } from "./MatchBadges.jsx";
-import { HistoryEffect, PointsTable, Proof } from "./ScoreDetails.jsx";
+import { LastTime } from "./LastTime.jsx";
+import { ConfidenceBadge, DecisionBadge } from "./MatchBadges.jsx";
+import { PointsTable, Proof } from "./ScoreDetails.jsx";
 
 function Resume({ candidate, quote }) {
   const text = candidate.data?.resume?.rawText;
@@ -59,7 +60,7 @@ function History({ applications }) {
 
 /** Everything about one match: why now, the score, the proof in the resume, and the history. */
 export function MatchDrawer({ match, run, weights, actions, onPrevious, onNext, onClose }) {
-  const { candidate, application, blockerCheck, confidence, confidenceReasons, fit, rank, yearsNow } = match;
+  const { candidate, confidence, confidenceReasons, fit, rank, yearsNow } = match;
   const details = useCandidate(candidate._id);
   const [quote, setQuote] = useState(null);
   const resume = useRef(null);
@@ -101,15 +102,11 @@ export function MatchDrawer({ match, run, weights, actions, onPrevious, onNext, 
       <div className="mt-5 grid items-start gap-6 border-t border-line pt-5 lg:grid-cols-2">
         <div className="grid min-w-0 gap-6">
           <section>
-            <h3 className="mb-1 font-semibold">Why now</h3>
-            <p className="flex flex-wrap items-center gap-2">
-              {application?.blocker ? BLOCKERS[application.blocker.type] : "No old reason"}
-              <BlockerBadge status={blockerCheck.status} />
-            </p>
-            <p className="mt-1 max-w-prose text-muted">{blockerCheck.reason}</p>
+            <h3 className="mb-1 font-semibold">Should we contact them now?</h3>
+            <LastTime match={match} />
+            <p className="mt-1 text-muted">This does not change the score.</p>
           </section>
           <PointsTable match={match} weights={weights} />
-          <HistoryEffect match={match} />
           <Proof match={match} requirements={run.requirements} activeQuote={quote} onShow={showQuote} />
           {confidenceReasons.length > 0 && (
             <section>

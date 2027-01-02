@@ -45,7 +45,7 @@ export async function getGradingProgress(round = CURRENT_ROUND) {
 
 /** One role and the 30 people to grade for it. It never says anything about a score. */
 export async function getPeopleToGrade(roleKey) {
-  const { weights, _id, ...role } = findRole(roleKey);
+  const { _id, ...role } = findRole(roleKey);
   const grades = await getGrades(roleKey);
   return {
     round: CURRENT_ROUND,

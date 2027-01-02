@@ -107,6 +107,22 @@ The Evaluation page compares our ranking with a keyword search and a search by m
 
 The grading was done in two rounds by the same person. Round 1 looked at skills only. Round 2 also counts years of experience and what happened last time. Round 2 used the same people and started after the results of round 1 were known, so it is weaker proof. The page shows both.
 
+**What we learned, and what we changed.** Our first idea was to put history into the score: a good old interview moved people up, and an old reason for rejection moved them down. In both rounds that gave a worse order than skills alone.
+
+| | NDCG@10, round 1 | NDCG@10, round 2 | Precision@5, round 1 | Precision@5, round 2 |
+|---|---|---|---|---|
+| Keyword search | 0.94 | 0.88 | 0.84 | 0.56 |
+| Search by meaning | 0.87 | 0.89 | 0.88 | 0.56 |
+| First idea: history in the score | 0.78 | 0.86 | 0.68 | 0.56 |
+| Now: skills, experience and similar work | 0.87 | 0.94 | 0.88 | 0.56 |
+
+So we split two questions that were mixed in one number:
+
+1. **Can this person do the job?** Skills, experience and similar work decide the score and the order.
+2. **Should we contact them again, and why now?** History answers this, with a label beside the score: "Good to contact now", "Ask first" or "Old reason still applies". People who may not be contacted never reach the list.
+
+**What this does not prove.** The set is small and made up, and one person graded it. We chose the new score after seeing these results, so the same numbers can not prove that it is the best one. A keyword search ordered people better in round 1. In round 2 only 15 grades were "good" or better, so the best possible Precision@5 was 0.60. And the test did not measure the contact labels.
+
 Your grades live in the database. To keep them in the repository, or to load them into a new database:
 
 ```

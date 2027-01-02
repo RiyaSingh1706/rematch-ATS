@@ -23,13 +23,13 @@ function makeMatch(id, changes = {}) {
 }
 
 describe("ranking again with other weights", () => {
-  const strongSkills = makeMatch("a", { scores: { must: 1, nice: 1, exp: 1, sem: 1, past: 0.2 } });
-  const strongPast = makeMatch("b", { scores: { must: 0.7, nice: 0.7, exp: 1, sem: 1, past: 1 } });
-  const order = (weights) => rerank([strongSkills, strongPast], weights).map(({ candidateId }) => candidateId);
+  const strongSkills = makeMatch("a", { scores: { must: 1, nice: 1, exp: 0.5, sem: 1, past: 0.2 } });
+  const rightYears = makeMatch("b", { scores: { must: 0.7, nice: 0.7, exp: 1, sem: 1, past: 1 } });
+  const order = (weights) => rerank([strongSkills, rightYears], weights).map(({ candidateId }) => candidateId);
 
   test("the order follows the weights", () => {
-    expect(order({ must: 0.7, nice: 0.1, exp: 0.1, sem: 0.1, past: 0 })).toEqual(["a", "b"]);
-    expect(order({ must: 0.2, nice: 0, exp: 0, sem: 0, past: 0.8 })).toEqual(["b", "a"]);
+    expect(order({ must: 0.7, nice: 0.1, exp: 0.1, sem: 0.1 })).toEqual(["a", "b"]);
+    expect(order({ must: 0, nice: 0, exp: 1, sem: 0 })).toEqual(["b", "a"]);
   });
 
   test("the browser and the server always get the same score and the same order", () => {
@@ -44,8 +44,8 @@ describe("ranking again with other weights", () => {
     );
     const list = [
       DEFAULT_PERCENTS,
-      { must: 0, nice: 0, exp: 0, sem: 0, past: 100 },
-      { must: 33, nice: 17, exp: 9, sem: 41, past: 0 },
+      { must: 0, nice: 0, exp: 0, sem: 100 },
+      { must: 33, nice: 17, exp: 9, sem: 41 },
     ];
     for (const percents of list) {
       const weights = toWeights(percents);
@@ -60,30 +60,19 @@ describe("ranking again with other weights", () => {
       scores: { must: 0.9, nice: 0.5, exp: 1, sem: 0.7, past: 0.825 },
       blockerCheck: { status: "uncertain" },
     });
-    const { parts, factor, fit } = explainFit(match, DEFAULT_WEIGHTS);
-    expect(Math.round(parts.reduce((sum, { points }) => sum + points, 0) * factor)).toBe(75);
-    expect(fit).toBe(75);
-    expect(calculateFit(match.scores, "uncertain", DEFAULT_WEIGHTS)).toBe(75);
+    const { parts, fit } = explainFit(match, DEFAULT_WEIGHTS);
+    expect(Math.round(parts.reduce((sum, { points }) => sum + points, 0))).toBe(84);
+    expect(fit).toBe(84);
+    expect(calculateFit(match.scores, DEFAULT_WEIGHTS)).toBe(84);
   });
 });
 
-describe("the place without interview results", () => {
-  test("someone with a weak interview moves up", () => {
-    const people = [
-      makeMatch("a", { scores: { must: 0.8, nice: 0.8, exp: 1, sem: 1, past: 1 } }),
-      makeMatch("b", { scores: { must: 1, nice: 1, exp: 1, sem: 1, past: 0.1 } }),
-    ];
-    const b = rankMatches(people, DEFAULT_WEIGHTS).find(({ _id }) => _id === "b");
-    expect(b).toMatchObject({ rank: 2, withoutPast: { rank: 1, fit: 100 } });
-  });
-
-  test("only a failed interview counts less in the second view, not a fact such as a missing skill", () => {
-    const blocked = (id, type) =>
-      makeMatch(id, { blockerCheck: { status: "still_applies" }, application: { blocker: { type } } });
-    const [failed, missing] = rankMatches([blocked("a", "performance"), blocked("b", "skill_gap")], DEFAULT_WEIGHTS);
-    expect([failed.withoutPast.fit, failed.withoutOpinion.fit]).toEqual([60, 90]);
-    expect([missing.withoutPast.fit, missing.withoutOpinion.fit]).toEqual([60, 60]);
-  });
+test("two people with the same skills are equal, whatever happened last time", () => {
+  const people = [
+    makeMatch("a", { scores: { must: 1, nice: 1, exp: 1, sem: 1, past: 0.1 }, blockerCheck: { status: "still_applies" } }),
+    makeMatch("b"),
+  ];
+  expect(rankMatches(people, DEFAULT_WEIGHTS).map(({ fit }) => fit)).toEqual([100, 100]);
 });
 
 describe("sliders", () => {
@@ -99,15 +88,16 @@ describe("sliders", () => {
   });
 
   test("the others keep their proportions, or share equally when they are all 0", () => {
-    expect(moveSlider(DEFAULT_PERCENTS, "past", 0)).toEqual({ must: 54, nice: 13, exp: 20, sem: 13, past: 0 });
-    const onlyPast = { must: 0, nice: 0, exp: 0, sem: 0, past: 100 };
-    expect(moveSlider(onlyPast, "past", 60)).toEqual({ must: 10, nice: 10, exp: 10, sem: 10, past: 60 });
+    expect(moveSlider({ must: 40, nice: 20, exp: 20, sem: 20 }, "sem", 0)).toEqual({ must: 50, nice: 25, exp: 25, sem: 0 });
+    const onlyWork = { must: 0, nice: 0, exp: 0, sem: 100 };
+    expect(moveSlider(onlyWork, "sem", 70)).toEqual({ must: 10, nice: 10, exp: 10, sem: 70 });
   });
 
   test("saving and loading gives the same percents", () => {
-    const percents = { must: 54, nice: 13, exp: 20, sem: 13, past: 0 };
+    const percents = { must: 50, nice: 17, exp: 20, sem: 13 };
     expect(toPercents(toWeights(percents))).toEqual(percents);
     expect(toPercents(DEFAULT_WEIGHTS)).toEqual(DEFAULT_PERCENTS);
+    expect(toPercents({ must: 0.4, nice: 0.1, exp: 0.15, sem: 0.1, past: 0.25 })).toEqual(DEFAULT_PERCENTS);
   });
 });
 
@@ -138,13 +128,13 @@ describe("advice from dismissed people", () => {
 
   test("too senior: years count more, or the range changes when it did not catch them", () => {
     const senior = three(dismissed("too_senior", { yearsNow: 12 }));
-    expect(advise(senior)).toEqual({ reason: "too_senior", count: 3, type: "weight", part: "exp", to: 0.25 });
+    expect(advise(senior)).toEqual({ reason: "too_senior", count: 3, type: "weight", part: "exp", to: 0.3 });
     expect(advise(senior, { maxYears: null })).toMatchObject({ type: "years", limit: "maxYears", current: null, from: 12 });
     expect(advise(three(dismissed("too_senior", { yearsNow: 7 })))).toMatchObject({ type: "years", current: 8, to: 7 });
   });
 
   test("the same advice stops once it was followed", () => {
-    const weights = { ...DEFAULT_WEIGHTS, exp: 0.25, past: 0.15 };
+    const weights = { must: 0.45, nice: 0.12, exp: 0.3, sem: 0.13 };
     const matches = three(dismissed("too_senior", { yearsNow: 12 }));
     expect(suggestChange({ matches, role, weights })).toBeNull();
   });
@@ -156,7 +146,7 @@ describe("advice from dismissed people", () => {
 
   test("wrong skills: without one clear skill, all must-haves count more", () => {
     const weak = dismissed("wrong_skills", { scores: { must: 0.4 }, evidence: evidence("not_evidenced", "met") });
-    expect(advise(three(weak))).toMatchObject({ type: "weight", part: "must", to: 0.5 });
+    expect(advise(three(weak))).toMatchObject({ type: "weight", part: "must", to: 0.63 });
     expect(advise(three(dismissed("wrong_skills")))).toBeNull();
   });
 

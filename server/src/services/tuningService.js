@@ -24,7 +24,7 @@ export async function saveWeights(roleId, weights) {
   await Role.updateOne({ _id: roleId }, { $set: { weights } }, { timestamps: false });
   if (!run) return { weights, run: null };
 
-  const matches = await Match.find({ runId: run._id }, "candidateId readByAi scores blockerCheck").lean();
+  const matches = await Match.find({ runId: run._id }, "candidateId readByAi scores").lean();
   if (matches.length) {
     await Match.bulkWrite(
       rerank(matches, weights).map(({ _id, fit, rank }) => ({
