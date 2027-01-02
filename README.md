@@ -1,149 +1,169 @@
+<div align="center">
+
+<img src="client/public/favicon.svg" alt="" width="64">
+
 # Rematch
 
-Companies turn down many good people for reasons that later stop being true. Rematch finds the past candidates who fit a new role, and shows why.
+**Find the good people you already turned down.**
 
-All candidate data in this project is made up.
+Rematch matches past applicants with new roles, shows the proof for every score, and drafts an honest email that a recruiter approves.
 
-## How it fits together
+![React](https://img.shields.io/badge/React_19-354024?logo=react&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js_22-354024?logo=nodedotjs&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB_Atlas-354024?logo=mongodb&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-354024?logo=fastapi&logoColor=white)
+![Agno](https://img.shields.io/badge/Agno-354024)
+![Gemini](https://img.shields.io/badge/Gemini-354024?logo=googlegemini&logoColor=white)
 
-| Folder | What it does | Built with |
-|---|---|---|
-| `client` | The screens | React, Vite, Tailwind CSS |
-| `server` | Login, rules and the database | Node, Express, MongoDB |
-| `ai` | Talks to Gemini | Python, FastAPI, Agno |
+[How it works](#how-it-works) · [Evaluation](#does-it-work) · [Architecture](#architecture) · [Run it yourself](docs/SETUP.md)
 
-The client talks only to the server. The server talks to the database and to the AI service. The AI service never touches the database.
+</div>
 
-## What you need
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
+  <img src="docs/images/dashboard.png" alt="The dashboard: how many people were found, shortlisted, emailed, replied and interested, and why people were not hired before">
+</picture>
 
-- Node 22.22 or newer
-- Python 3.12 or 3.13
-- A MongoDB Atlas database (the free one is enough)
-- A Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)
+## The problem
 
-## First setup
+Companies say no to many good people for reasons that later stop being true. They came second. The role was closed. Nobody wrote back. Their details stay in the hiring system, and the next search starts from zero.
 
-The commands are for the Windows Command Prompt. Start each block from the main project folder.
+A keyword search can't answer the question that matters: **who did we nearly hire, can they do this new job, and is the old reason gone?**
 
-**Server**
+## What it does
 
-```
-cd server
-npm install
-copy .env.example .env
-```
+### Ranks people by what they can show
 
-Fill in `server/.env`, then create the candidates and your account:
+Paste a job description and Rematch ranks the past applicants who fit it. A skill that is shown in real work counts five times as much as one that is only listed. The recruiter can change what counts most, and the list changes at once.
 
-```
-npm run seed
-npm run create-user
-npm run create-indexes
-```
+![Ranked matches for a role, with the points for each person and sliders for what counts most](docs/images/matches.png)
 
-While the server and the AI service run, every candidate gets an embedding. The server terminal shows how many are left. After that, try a search by meaning:
+### Shows the proof
 
-```
-npm run search -- "someone who makes websites load faster"
-```
+Each skill that counts as shown has a line from the resume next to it. AI picks the line, then code checks that it is really there. If it isn't, it doesn't count.
 
-**Test inbox for emails**
+![The details of one score: points, quotes from the resume, and the resume with the quote marked](docs/images/why-this-score.png)
 
-Click "Create Ethereal Account" on [ethereal.email](https://ethereal.email). Copy the user name and the password into `SMTP_USER` and `SMTP_PASS` in `server/.env`, and use the same user name for `MAIL_FROM` and `TEST_INBOX`. While `SEND_MODE=test`, every email goes to that inbox and never to a candidate.
+### Says if now is a good time
 
-**AI service**
+What happened last time never changes the score. It stands beside it as advice, and the recruiter decides:
 
-```
-cd ai
-py -3.13 -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-copy .env.example .env
-```
-
-Fill in `ai/.env`. `INTERNAL_API_KEY` must be the same in both `.env` files.
-
-**Client**
-
-```
-cd client
-npm install
-```
-
-## Run it
-
-Use three terminals.
-
-| Terminal | Commands |
+| Label | Example |
 |---|---|
-| Server | `cd server`, then `npm run dev` |
-| AI service | `cd ai`, then `.venv\Scripts\activate`, then `uvicorn app.main:app --reload --port 8000` |
-| Client | `cd client`, then `npm run dev` |
+| **Good to contact now** | They came second, or the role was closed |
+| **Ask first** | Their notice period was too long |
+| **Old reason still applies** | They lacked a skill that this role needs too |
 
-Open http://localhost:5173 and sign in. http://localhost:5000/api/health shows whether the server, the database and the AI service are up.
+People who opted out, took back their consent, or were contacted recently never reach the list.
 
-## Tests
+### Writes an email that a person approves
 
-**Server**
+AI writes a first email and two follow-ups from a short list of facts. It never sees ratings, notes or the old reason. Two checks look for invented claims, pressure and promises. Nothing is sent until a recruiter approves it, and every email has an opt-out link.
 
+![An email with its two checks and the list of facts that AI was allowed to use](docs/images/email.png)
+
+### Also in the app
+
+- Upload resumes as PDF or Word, or import candidates from a CSV file
+- See which open roles fit a person when their application closes
+- Follow each role from found to interested on the dashboard
+- Light and dark mode, and keyboard shortcuts for the match list
+
+## How it works
+
+```mermaid
+flowchart TD
+    A[AI reads the job description<br/>a recruiter checks the requirements] --> B[Leave out people<br/>we may not contact]
+    B --> C[Search by meaning and by keyword<br/>keep the best 60]
+    C --> D[AI looks for proof<br/>in the best 15 resumes]
+    D --> E[Code checks every quote<br/>and works out the score]
+    E --> F[Ranked list<br/>with contact advice]
 ```
-cd server
-npm test
-```
 
-**AI service**
+**AI reads, code decides.** AI finds evidence, and plain tested code works out the score. The same input always gives the same score, and every point can be explained.
 
-```
-cd ai
-.venv\Scripts\activate
-python -m pytest
-```
-
-The tests never call Gemini. To check your real key, run `python -m app.try_gemini`.
-
-## How skills are counted
-
-A claim is not worth as much as proof. Every requirement gets points for what the resume shows:
-
-| The resume | Points |
+| Part of the score | Weight |
 |---|---|
-| shows the skill in real work or a project | 1 |
-| shows a related skill in real work, such as Vue for React | 0.6 |
-| only lists the skill | 0.2 |
-| has neither, or only lists a related skill | 0 |
+| Must-have skills | 8/15 |
+| Years of experience | 3/15 |
+| Nice-to-have skills | 2/15 |
+| Similar kind of work | 2/15 |
 
-For a job with 10 required skills, somebody who lists all 10 and shows none gets 2 of 10. Somebody who lists 5 and shows all 5 gets 5 of 10. The app can not know if a line of work is true. That is for the interview. People from a CSV import have only a list of skills, so they rank low until their resume is uploaded.
+| What the resume shows for a skill | Points |
+|---|---|
+| The skill in real work or a project | 1 |
+| A related skill in real work, such as Vue for React | 0.6 |
+| The skill in a list, and nothing that shows it | 0.2 |
+| Nothing, or only a related skill in a list | 0 |
 
-## Evaluation
+So somebody who lists 10 required skills and shows none gets 2 of 10. Somebody who lists 5 and shows all 5 gets 5 of 10.
 
-The Evaluation page compares our ranking with a keyword search and a search by meaning, on 5 roles and 30 made-up people who were set aside from the start. A person grades everyone first, without names or scores, and the results stay hidden until all 150 grades are there.
+## Does it work?
 
-The grading was done in two rounds by the same person. Round 1 looked at skills only. Round 2 also counts years of experience and what happened last time. Round 2 used the same people and started after the results of round 1 were known, so it is weaker proof. The page shows both.
+I graded 100 made-up people by hand, 20 for each of 5 roles, without seeing names or scores. Then I compared the rankings. The people, the question and the main measure (NDCG@10) were fixed before I graded anyone.
 
-**What we learned, and what we changed.** Our first idea was to put history into the score: a good old interview moved people up, and an old reason for rejection moved them down. In both rounds that gave a worse order than skills alone.
+| Way of ranking | NDCG@10 | Precision@5 | Wrong people in the top 10s |
+|---|---|---|---|
+| **Rematch** | **0.91** | **0.92** | **8 of 50** |
+| Keyword search | 0.67 | 0.64 | 17 of 50 |
+| Search by meaning | 0.67 | 0.68 | 18 of 50 |
 
-| | NDCG@10, round 1 | NDCG@10, round 2 | Precision@5, round 1 | Precision@5, round 2 |
-|---|---|---|---|---|
-| Keyword search | 0.94 | 0.88 | 0.84 | 0.56 |
-| Search by meaning | 0.87 | 0.89 | 0.88 | 0.56 |
-| First idea: history in the score | 0.78 | 0.86 | 0.68 | 0.56 |
-| Now: skills, experience and similar work | 0.87 | 0.94 | 0.88 | 0.56 |
+*NDCG@10: how close the first 10 are to the best possible order, where 1 is perfect. Precision@5: how many of the first 5 people are good.*
 
-So we split two questions that were mixed in one number:
+**What makes the difference is asking for proof.** When a skill that is only listed counts as much as real work, the same score drops from 0.92 to 0.73. Reading by AI did not make the order better in this test (0.91 with it, 0.92 without). It finds the quotes that a recruiter can check.
 
-1. **Can this person do the job?** Skills, experience and similar work decide the score and the order.
-2. **Should we contact them again, and why now?** History answers this, with a label beside the score: "Good to contact now", "Ask first" or "Old reason still applies". People who may not be contacted never reach the list.
+**One case where it is wrong:** it put a backend developer with every must-have in place 1, with a fit of 95. I graded them 1 of 3, because they have about 3 years and the role asks for 4. Too few years cost very little in the score.
 
-**What this does not prove.** The set is small and made up, and one person graded it. We chose the new score after seeing these results, so the same numbers can not prove that it is the best one. A keyword search ordered people better in round 1. In round 2 only 15 grades were "good" or better, so the best possible Precision@5 was 0.60. And the test did not measure the contact labels, or the lower points for skills that are only listed, which came later.
+**The limits:** the people are made up, one person graded them, and I looked at proof and years, just like the score does. So real results would be lower.
 
-Your grades live in the database. To keep them in the repository, or to load them into a new database:
+![The evaluation page with the results of each ranking](docs/images/evaluation.png)
 
+### How the score got here
+
+My first version was wrong, and testing showed it. Each round answered one question and changed the product:
+
+| Round | Question | NDCG@10 | What I changed |
+|---|---|---|---|
+| 1 | Should old interviews count? | 0.78 with them, 0.87 with skills alone | Nothing yet. I had looked at skills only, so I graded again |
+| 2 | The same, with years and history in the grades | 0.86 with them, 0.94 with skills alone | Old interviews left the score. They stand beside it as advice |
+| 3 | Should a skill count without proof? | 0.73 without proof, 0.92 with proof | Listed skills stay low. Tested with 100 new people |
+
+A keyword search got 0.94, 0.88 and 0.67 in the three rounds. In round 1 it beat both versions of my score. Compare numbers inside one round only, because round 3 has other people and a harder mix: most of them work in the right field.
+
+[Read the full evaluation](docs/EVALUATION.md)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    C[Client<br/>React, Vite, Tailwind] --> S[Server<br/>Node, Express]
+    S --> D[(MongoDB Atlas<br/>data, vector and text search)]
+    S --> A[AI service<br/>FastAPI, Agno]
+    A --> G[Gemini]
+    S --> M[Email<br/>test inbox]
 ```
-cd server
-npm run grades -- save
-npm run grades -- load
-```
 
-## Sample resumes
+| Folder | What it does |
+|---|---|
+| [`client`](client) | The screens |
+| [`server`](server) | Login, rules, scoring, background jobs and the database |
+| [`ai`](ai) | Talks to Gemini. It keeps nothing and never touches the database |
 
-`docs/samples` has three made-up resumes to upload. One of them tries to trick the AI. Do not upload real people's resumes while you use the free Gemini plan, because Google may use what you send to improve its products.
+Slow work, such as reading resumes and matching, runs in a job queue in MongoDB that tries again when Gemini is busy.
+
+## Privacy and safety
+
+- **Made-up data only.** All 300 candidates are invented.
+- **Scoring without names.** AI doesn't see a name, email, phone number or college when it looks for proof. A test changes these details and checks that no score changes.
+- **Resumes are not trusted.** A resume that gives orders to the AI is treated as plain text. There is [one in the samples](docs/samples/trick-resume.pdf) to try.
+- **Test mode.** Every email goes to a test inbox, never to a candidate.
+
+## Run it yourself
+
+You need Node 22.22, Python 3.12 or 3.13, a free MongoDB Atlas database and a Gemini API key. [The setup guide](docs/SETUP.md) has every step, and how to run the tests.
+
+## Limits
+
+- The score can't know if a line in a resume is true. That is for the interview.
+- People from a CSV import only have a list of skills, so they rank low until their resume is uploaded.
+- It is made for one company and isn't connected to a real hiring system.

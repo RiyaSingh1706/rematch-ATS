@@ -32,7 +32,7 @@ export function RoleResults({ report }) {
                 </div>
               </dl>
               <details className="mt-2">
-                <summary className="cursor-pointer text-accent">{result.falsePositives.length} wrong people in the top 10</summary>
+                <summary className="cursor-pointer text-accent">{result.falsePositives.length} wrong {result.falsePositives.length === 1 ? "person" : "people"} in the top 10</summary>
                 <p className="mt-1"><People ids={result.falsePositives} report={report} /></p>
               </details>
             </section>
