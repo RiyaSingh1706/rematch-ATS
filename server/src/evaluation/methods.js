@@ -1,13 +1,13 @@
 import { calculateFit } from "../matching/finalFit.js";
 import { latestApplication } from "../matching/pastSignal.js";
-import { matchRequirements } from "../matching/requirements.js";
+import { matchRequirements, requirementScore } from "../matching/requirements.js";
 import { scoreCandidate } from "../matching/scoreCandidate.js";
 import { semanticScore } from "../matching/semantic.js";
 import { calculateFirstFit } from "./firstScore.js";
 import { EVALUATION_DATE } from "./people.js";
 
 /**
- * Every way of ranking that we compare. "skills_only" is the score that the app uses now. "full" is our first score,
+ * Every way of ranking that we compare. "skills_only" has the weights that the app uses now. "full" is our first score,
  * with history inside it, and "no_ai" is the same without the closer look by AI. "no_history" and "no_opinion" answer how much old interviews matter:
  * the first leaves out the interview score, and the second also doubts "did not pass the interview".
  */
@@ -25,13 +25,15 @@ const toOrder = (points) =>
  * similarity, keywords: Map from id to a number. evidence: Map from id to the checked answers of AI.
  */
 export function rankWithEveryMethod({ role, people, similarity, keywords, evidence }) {
-  const score = ({ candidate, applications }, proof) =>
-    scoreCandidate({
-      candidate, applications, role,
-      evidence: proof ?? matchRequirements(role.requirements, candidate), // by name only, as in both rounds
-      sem: semanticScore(similarity.get(candidate._id)),
-      now: EVALUATION_DATE,
-    });
+  // In both rounds a skill that was only listed still counted as "adjacent" or even "met". The app is stricter now
+  // (matching/proof.js), but here the skills are counted as they were then, so the saved results stay repeatable.
+  const score = ({ candidate, applications }, proof) => {
+    const sem = semanticScore(similarity.get(candidate._id));
+    const evidence = proof ?? matchRequirements(role.requirements, candidate);
+    const result = scoreCandidate({ candidate, applications, role, evidence, sem, now: EVALUATION_DATE });
+    const count = (kind) => requirementScore(kind, role.requirements, evidence);
+    return { ...result, evidence, scores: { ...result.scores, must: count("must"), nice: count("nice") } };
+  };
   const results = new Map(
     people.map((person) => {
       const result = score(person, evidence.get(person.candidate._id));

@@ -58,7 +58,7 @@ export function Proof({ match, requirements, activeQuote, onShow }) {
               <p>
                 {label} <span className="text-muted">({kind === "must" ? "must" : "nice"}): {VERDICTS[verdict]}</span>
               </p>
-              {quote && (
+              {quote && verdict !== "listed" && (
                 <button
                   type="button"
                   aria-pressed={quote === activeQuote}

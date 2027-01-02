@@ -38,8 +38,16 @@ function Points({ match, weights }) {
   );
 }
 
+/** Skills that the person names without any work that shows them. Something to ask about. */
+function OnlyListed({ match, requirements }) {
+  const listed = new Set(match.evidence.filter(({ verdict }) => verdict === "listed").map(({ requirementId }) => requirementId));
+  const labels = requirements.filter(({ id }) => listed.has(id)).map(({ label }) => label);
+  if (!labels.length) return null;
+  return <p className="mt-2 max-w-prose text-warn">Only listed, no proof: {labels.join(", ")}</p>;
+}
+
 /** One person in the ranking. The whole row can get the focus, so the keyboard shortcuts work on it. */
-export function MatchRow({ match, weights, savedRank, isSelected, onSelect, onOpen, actions }) {
+export function MatchRow({ match, weights, requirements, savedRank, isSelected, onSelect, onOpen, actions }) {
   const { _id, candidate, confidence, fit, rank, yearsNow, decision } = match;
   const facts = [candidate.currentTitle, candidate.location, yearsNow != null && `about ${yearsNow} years`];
 
@@ -77,6 +85,7 @@ export function MatchRow({ match, weights, savedRank, isSelected, onSelect, onOp
           <LastTime match={match} />
         </div>
         <Points match={match} weights={weights} />
+        <OnlyListed match={match} requirements={requirements} />
       </div>
       <div className="text-right">
         <p className="text-2xl font-semibold tabular-nums">

@@ -9,7 +9,7 @@ export function oldResumeLimit(now = new Date()) {
 }
 
 function hasEnoughProof(requirements, evidence) {
-  const proven = new Set(evidence.filter((item) => item.quote && item.verified).map((item) => item.requirementId));
+  const proven = new Set(evidence.filter((item) => item.quote && item.verified && item.verdict !== "listed").map((item) => item.requirementId));
   const musts = requirements.filter(({ kind }) => kind === "must");
   return musts.filter(({ id }) => proven.has(id)).length >= musts.length / 2;
 }

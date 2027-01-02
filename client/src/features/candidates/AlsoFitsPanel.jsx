@@ -18,7 +18,7 @@ function RoleFit({ item: { role, fit, confidence, blockerCheck, missing } }) {
           {blockerCheck.reason}
         </p>
         <p className="text-muted">
-          {missing.length ? `Not found in the resume: ${missing.join(", ")}` : "Something in the resume supports every must-have."}
+          {missing.length ? `No proof in the resume: ${missing.join(", ")}` : "Something in the resume supports every must-have."}
         </p>
       </div>
       <div className="shrink-0 text-right">

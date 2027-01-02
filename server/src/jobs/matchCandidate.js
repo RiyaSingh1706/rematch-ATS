@@ -17,7 +17,7 @@ const byFit = (a, b) => b.fit - a.fit || (String(a.role._id) < String(b.role._id
 
 const missingMusts = ({ requirements }, evidence) => {
   const verdicts = new Map(evidence.map(({ requirementId, verdict }) => [requirementId, verdict]));
-  return requirements.filter(({ id, kind }) => kind === "must" && verdicts.get(id) === "not_evidenced").map(({ label }) => label);
+  return requirements.filter(({ id, kind }) => kind === "must" && ["listed", "not_evidenced"].includes(verdicts.get(id))).map(({ label }) => label);
 };
 
 /** The match engine the other way around: one person, all open roles. The rules and the score are the same. */

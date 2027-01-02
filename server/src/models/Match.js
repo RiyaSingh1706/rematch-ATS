@@ -27,7 +27,7 @@ const matchSchema = new Schema(
       {
         _id: false,
         requirementId: String,
-        verdict: { type: String, enum: ["met", "adjacent", "not_evidenced"] },
+        verdict: { type: String, enum: ["met", "adjacent", "listed", "not_evidenced"] },
         quote: String,
         source: { type: String },
         verified: Boolean,

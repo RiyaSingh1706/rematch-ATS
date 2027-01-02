@@ -101,6 +101,19 @@ python -m pytest
 
 The tests never call Gemini. To check your real key, run `python -m app.try_gemini`.
 
+## How skills are counted
+
+A claim is not worth as much as proof. Every requirement gets points for what the resume shows:
+
+| The resume | Points |
+|---|---|
+| shows the skill in real work or a project | 1 |
+| shows a related skill in real work, such as Vue for React | 0.6 |
+| only lists the skill | 0.2 |
+| has neither, or only lists a related skill | 0 |
+
+For a job with 10 required skills, somebody who lists all 10 and shows none gets 2 of 10. Somebody who lists 5 and shows all 5 gets 5 of 10. The app can not know if a line of work is true. That is for the interview. People from a CSV import have only a list of skills, so they rank low until their resume is uploaded.
+
 ## Evaluation
 
 The Evaluation page compares our ranking with a keyword search and a search by meaning, on 5 roles and 30 made-up people who were set aside from the start. A person grades everyone first, without names or scores, and the results stay hidden until all 150 grades are there.
@@ -121,7 +134,7 @@ So we split two questions that were mixed in one number:
 1. **Can this person do the job?** Skills, experience and similar work decide the score and the order.
 2. **Should we contact them again, and why now?** History answers this, with a label beside the score: "Good to contact now", "Ask first" or "Old reason still applies". People who may not be contacted never reach the list.
 
-**What this does not prove.** The set is small and made up, and one person graded it. We chose the new score after seeing these results, so the same numbers can not prove that it is the best one. A keyword search ordered people better in round 1. In round 2 only 15 grades were "good" or better, so the best possible Precision@5 was 0.60. And the test did not measure the contact labels.
+**What this does not prove.** The set is small and made up, and one person graded it. We chose the new score after seeing these results, so the same numbers can not prove that it is the best one. A keyword search ordered people better in round 1. In round 2 only 15 grades were "good" or better, so the best possible Precision@5 was 0.60. And the test did not measure the contact labels, or the lower points for skills that are only listed, which came later.
 
 Your grades live in the database. To keep them in the repository, or to load them into a new database:
 

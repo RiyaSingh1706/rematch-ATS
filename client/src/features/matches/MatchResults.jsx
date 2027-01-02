@@ -114,6 +114,7 @@ function Ranking({ run, items }) {
   const others = shown.filter(({ readByAi }) => !readByAi);
   const rowProps = {
     weights,
+    requirements: run.requirements,
     savedRanks,
     selected,
     actions,

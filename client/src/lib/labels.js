@@ -68,6 +68,7 @@ export const CONFIDENCE = {
 export const VERDICTS = {
   met: "yes",
   adjacent: "partly",
+  listed: "only listed, no proof",
   not_evidenced: "not found",
 };
 

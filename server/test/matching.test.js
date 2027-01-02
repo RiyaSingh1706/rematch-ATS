@@ -7,7 +7,7 @@ import { calculateFirstFit } from "../src/evaluation/firstScore.js";
 import { calculateFit } from "../src/matching/finalFit.js";
 import { fuseRankings } from "../src/matching/fusion.js";
 import { latestApplication, pastScore } from "../src/matching/pastSignal.js";
-import { matchRequirements, requirementScore, takeFirstLook } from "../src/matching/requirements.js";
+import { matchRequirements, requirementScore } from "../src/matching/requirements.js";
 import { scoreCandidate } from "../src/matching/scoreCandidate.js";
 import { cosineSimilarity, semanticScore } from "../src/matching/semantic.js";
 import { buildCandidates, REFERENCE_DATE } from "../src/seed/buildCandidates.js";
@@ -224,16 +224,6 @@ describe("confidence", () => {
     expect(level({ application: null, evidence: [] })).toBe("low");
     expect(level({ application: null, evidence: [], resumeDate: null })).toBe("low");
   });
-});
-
-test("the first look trusts work more than a list of skills", () => {
-  const requirements = [{ id: "1", label: "React", canonical: "react", kind: "must", weight: 1 }];
-  const verdict = (highlights) =>
-    takeFirstLook(requirements, {
-      profile: { skills: [{ name: "React", canonical: "react", quote: "React" }], experience: [{ title: "Developer", highlights }] },
-    })[0].verdict;
-  expect(verdict(["Built a shop in React"])).toBe("met");
-  expect(verdict(["Helped the team"])).toBe("adjacent");
 });
 
 describe("final score", () => {

@@ -3,7 +3,8 @@ import { rateConfidence } from "./confidence.js";
 import { estimateYearsNow, experienceScore } from "./experience.js";
 import { calculateFit } from "./finalFit.js";
 import { latestApplication, pastScore } from "./pastSignal.js";
-import { requirementScore, takeFirstLook } from "./requirements.js";
+import { gradeProof } from "./proof.js";
+import { matchRequirements, requirementScore } from "./requirements.js";
 
 /**
  * Puts all the rules together for one person and one role. Two answers stay apart: "fit" says if they can do the
@@ -16,7 +17,7 @@ export function scoreCandidate({ candidate, applications, role, sem, evidence, n
   const application = latestApplication(applications);
   const resumeDate = candidate.resume?.uploadedAt ?? application?.appliedAt;
   const yearsNow = estimateYearsNow(candidate.profile?.totalYears, resumeDate, now);
-  const checkedEvidence = evidence ?? takeFirstLook(requirements, candidate);
+  const checkedEvidence = gradeProof(evidence ?? matchRequirements(requirements, candidate), { requirements, candidate });
 
   const scores = {
     must: requirementScore("must", requirements, checkedEvidence),

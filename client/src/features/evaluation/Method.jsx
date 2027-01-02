@@ -17,6 +17,7 @@ export function Method({ notReadByAi, hasEarlier }) {
           <strong>We chose the score after seeing these results.</strong> So they explain the choice, but they can not prove that it is the best one.
           That needs new people.
         </li>
+        <li>After this test we also lowered skills that are only listed, without work that shows them. Here they still count as they did in both rounds.</li>
         <li>Every way of ranking sorts the same 30 people. AI reads all of them here, while a normal match reads only the best 15.</li>
         <li>Who may be contacted is not part of this test. Years are counted up to 23 December 2026, so the result does not drift.</li>
         <li><strong>All people are made up.</strong> Their resumes are cleaner than real ones, so real results would be lower.</li>
